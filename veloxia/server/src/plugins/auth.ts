@@ -17,7 +17,7 @@ export const SESSION_COOKIE = "veloxia_session";
 
 export interface AuthContext {
   sessionId: string;
-  user: { id: string; email: string; name: string; role: "user" | "admin" };
+  user: { id: string; email: string; name: string; role: "user" | "admin"; emailVerified: boolean };
   workspace: typeof workspaces.$inferSelect;
   memberRole: "owner" | "admin" | "agent";
 }
@@ -64,7 +64,7 @@ async function loadAuth(req: FastifyRequest): Promise<AuthContext | null> {
   }
   return {
     sessionId: row.session.id,
-    user: { id: row.user.id, email: row.user.email, name: row.user.name, role: row.user.role },
+    user: { id: row.user.id, email: row.user.email, name: row.user.name, role: row.user.role, emailVerified: !!row.user.emailVerifiedAt },
     workspace: row.workspace,
     memberRole: row.member.role,
   };

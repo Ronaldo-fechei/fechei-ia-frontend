@@ -9,6 +9,7 @@ import fastifyStatic from "@fastify/static";
 import Fastify, { type FastifyError, type FastifyInstance } from "fastify";
 import { ZodError } from "zod";
 import { env, isTest } from "./config/env";
+import { pool } from "./db/client";
 import { AppError } from "./lib/errors";
 import { loggerOptions } from "./lib/logger";
 import authPlugin from "./plugins/auth";
@@ -75,7 +76,21 @@ export async function buildApp(): Promise<FastifyInstance> {
     return reply.code(500).send({ error: { code: "internal_error", message: "Algo deu errado do nosso lado. Tente novamente em instantes." } });
   });
 
+  // /health é leve (usado pelo Render para saber se o processo subiu); /health/db também confere o
+  // banco e serve para monitores externos de disponibilidade.
   app.get("/health", async () => ({ ok: true }));
+  app.get("/health/db", { config: { rateLimit: { max: 60, timeWindow: "1 minute" } } }, async (_req, reply) => {
+    const started = Date.now();
+    try {
+      await Promise.race([
+        pool.query("select 1"),
+        new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 5_000)),
+      ]);
+      return { ok: true, db: "ok", latencyMs: Date.now() - started };
+    } catch {
+      return reply.code(503).send({ ok: false, db: "unavailable" });
+    }
+  });
   await app.register(apiRoutes, { prefix: "/api" });
   await app.register(linkRedirectRoutes);
 

@@ -69,3 +69,31 @@ describe("autenticação", () => {
     expect((await api(null, "POST", "/api/auth/login", { email: "rec@teste.com", password: "senhaNova#2026" })).statusCode).toBe(200);
   });
 });
+
+describe("confirmação de e-mail", () => {
+  it("envia o link no cadastro, confirma uma vez e recusa link adulterado", async () => {
+    sentEmailsForTests.length = 0;
+    const s = await signup("confirma@teste.com");
+    expect((await api(s, "GET", "/api/auth/me")).json().user.emailVerified).toBe(false);
+
+    const mail = sentEmailsForTests.find((m) => m.to === "confirma@teste.com" && m.subject.includes("confirme"));
+    expect(mail).toBeTruthy();
+    const token = decodeURIComponent(mail!.text.match(/confirmar-email\?token=([^\s]+)/)![1]);
+
+    const [id, exp, sig] = token.split(".");
+    expect((await api(null, "POST", "/api/auth/verify-email", { token: `${id}.${Number(exp) + 1}.${sig}` })).statusCode).toBe(400);
+
+    expect((await api(null, "POST", "/api/auth/verify-email", { token })).statusCode).toBe(200);
+    expect((await api(s, "GET", "/api/auth/me")).json().user.emailVerified).toBe(true);
+    expect((await api(null, "POST", "/api/auth/verify-email", { token })).statusCode).toBe(200);
+
+    const resend = await api(s, "POST", "/api/auth/resend-verification");
+    expect(resend.json().alreadyVerified).toBe(true);
+  });
+
+  it("verificação de saúde confere o banco", async () => {
+    const res = await (await getApp()).inject({ method: "GET", url: "/health/db" });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().db).toBe("ok");
+  });
+});

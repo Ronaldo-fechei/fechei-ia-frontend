@@ -5,7 +5,7 @@ import { APP_NAME } from "@veloxia/shared";
 import { adminEmails, emailConfigured, env } from "../../config/env";
 import { db } from "../../db/client";
 import { channelAccounts, passwordResetTokens, sessions, users, workspaces } from "../../db/schema";
-import { hashPassword, hashToken, randomToken, verifyPassword } from "../../lib/crypto";
+import { hashPassword, hashToken, hmac, randomToken, safeEqual, verifyPassword } from "../../lib/crypto";
 import { AppError, badRequest, conflict, tooMany, unauthorized } from "../../lib/errors";
 import { emailSchema, parse, passwordSchema, uuidParam } from "../../lib/validation";
 import { audit, recordSystemError } from "../../services/audit";
@@ -16,6 +16,36 @@ import { createWorkspaceForUser } from "../workspaces/bootstrap";
 import { disconnectAccount } from "../../channels/accounts";
 
 const MAX_FAILED_LOGINS = 10;
+const EMAIL_VERIFY_TTL_MS = 7 * 86400_000;
+
+/**
+ * Token de confirmação de e-mail sem estado: id do usuário, validade e uma assinatura HMAC que
+ * também cobre o e-mail (trocar o e-mail invalida links antigos).
+ */
+export function emailVerificationToken(user: { id: string; email: string }, now = Date.now()): string {
+  const exp = String(now + EMAIL_VERIFY_TTL_MS);
+  return `${user.id}.${exp}.${hmac(`verify-email:${user.id}:${user.email.toLowerCase()}:${exp}`)}`;
+}
+
+function checkEmailVerificationToken(token: string, user: { id: string; email: string }): boolean {
+  const [id, exp, sig] = token.split(".");
+  if (!id || !exp || !sig || id !== user.id || !/^\d+$/.test(exp) || Number(exp) < Date.now()) return false;
+  return safeEqual(sig, hmac(`verify-email:${user.id}:${user.email.toLowerCase()}:${exp}`));
+}
+
+async function sendVerificationEmail(user: { id: string; email: string; name: string }): Promise<void> {
+  const url = `${env.APP_URL}/confirmar-email?token=${encodeURIComponent(emailVerificationToken(user))}`;
+  const mail = layoutEmail(
+    "Confirme seu e-mail",
+    [`Olá, ${user.name.split(" ")[0]}!`, `Confirme que este é o seu e-mail para concluir o cadastro no ${APP_NAME}. O link vale por 7 dias.`],
+    { label: "Confirmar e-mail", url },
+  );
+  try {
+    await sendEmail({ to: user.email, subject: `${APP_NAME}: confirme seu e-mail`, ...mail });
+  } catch (err) {
+    await recordSystemError("email.verify", err, { details: { userId: user.id } });
+  }
+}
 const LOCK_MINUTES = 15;
 
 const signupSchema = z.object({
@@ -53,7 +83,28 @@ export async function authRoutes(app: FastifyInstance) {
     });
     await createSession(user.id, req, reply);
     await audit({ userId: user.id, action: "auth.signup", ip: req.ip, userAgent: req.headers["user-agent"] });
+    await sendVerificationEmail(user);
     return reply.code(201).send({ ok: true });
+  });
+
+  /** Link do e-mail de confirmação (público: funciona mesmo se o link for aberto em outro navegador). */
+  app.post("/auth/verify-email", authLimit, async (req) => {
+    const { token } = parse(z.object({ token: z.string().min(10).max(300) }), req.body);
+    const userId = token.split(".")[0] ?? "";
+    const [user] = z.string().uuid().safeParse(userId).success ? await db.select().from(users).where(eq(users.id, userId)).limit(1) : [];
+    if (!user || !checkEmailVerificationToken(token, user)) throw badRequest("Este link de confirmação é inválido ou expirou. Peça um novo no painel.");
+    if (!user.emailVerifiedAt) {
+      await db.update(users).set({ emailVerifiedAt: new Date(), updatedAt: new Date() }).where(eq(users.id, user.id));
+      await audit({ userId: user.id, action: "auth.email_verified", ip: req.ip });
+    }
+    return { ok: true };
+  });
+
+  app.post("/auth/resend-verification", { config: { rateLimit: { max: 3, timeWindow: "15 minutes" } } }, async (req) => {
+    const auth = requireAuth(req);
+    if (auth.user.emailVerified) return { ok: true, alreadyVerified: true };
+    await sendVerificationEmail(auth.user);
+    return { ok: true, alreadyVerified: false };
   });
 
   app.post("/auth/login", authLimit, async (req, reply) => {

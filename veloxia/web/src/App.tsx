@@ -10,6 +10,7 @@ const Login = lazy(() => import("./pages/public/Login"));
 const Signup = lazy(() => import("./pages/public/Signup"));
 const ForgotPassword = lazy(() => import("./pages/public/ForgotPassword"));
 const ResetPassword = lazy(() => import("./pages/public/ResetPassword"));
+const ConfirmEmail = lazy(() => import("./pages/public/ConfirmEmail"));
 const Legal = lazy(() => import("./pages/public/Legal"));
 const DataDeletionStatus = lazy(() => import("./pages/public/DataDeletionStatus"));
 const NotFound = lazy(() => import("./pages/public/NotFound"));
@@ -90,6 +91,7 @@ export const router = createBrowserRouter([
       { path: "/termos", element: <S><Legal kind="terms" /></S> },
       { path: "/exclusao-de-dados", element: <S><DataDeletionStatus /></S> },
       { path: "/redefinir-senha", element: <S><ResetPassword /></S> },
+      { path: "/confirmar-email", element: <S><ConfirmEmail /></S> },
       {
         element: <GuestOnly />,
         children: [

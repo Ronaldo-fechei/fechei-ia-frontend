@@ -10,6 +10,7 @@ import {
   LayoutTemplate,
   LifeBuoy,
   LogOut,
+  Mail,
   BookOpenCheck,
   Menu as MenuIcon,
   MessagesSquare,
@@ -166,6 +167,54 @@ function Sidebar({ mobileOpen, onClose }: { mobileOpen: boolean; onClose: () => 
         </div>
       )}
     </>
+  );
+}
+
+/** Faixa discreta até o e-mail da conta ser confirmado (o link chega no cadastro). */
+function EmailVerifyBanner() {
+  const { me } = useAuth();
+  const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [hidden, setHidden] = useState(() => {
+    try {
+      return sessionStorage.getItem("veloxia:hide-verify-banner") === "1";
+    } catch {
+      return false;
+    }
+  });
+  if (!me || me.user.emailVerified !== false || hidden) return null;
+  const resend = async () => {
+    setState("sending");
+    try {
+      await api.post("/auth/resend-verification");
+      setState("sent");
+    } catch {
+      setState("error");
+    }
+  };
+  const hide = () => {
+    setHidden(true);
+    try {
+      sessionStorage.setItem("veloxia:hide-verify-banner", "1");
+    } catch {
+      /* sem armazenamento: só esconde nesta tela */
+    }
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900 sm:px-6">
+      <Mail className="size-4 shrink-0" />
+      <span className="min-w-0 flex-1">
+        Confirme seu e-mail <strong>{me.user.email}</strong> pelo link que enviamos.{" "}
+        {state === "sent" ? "Enviamos um novo link — confira também o spam." : state === "error" ? "Não foi possível reenviar agora. Tente em alguns minutos." : null}
+      </span>
+      {state !== "sent" && (
+        <button onClick={resend} disabled={state === "sending"} className="font-medium underline underline-offset-2 hover:text-amber-950 disabled:opacity-60">
+          {state === "sending" ? "Enviando…" : "Reenviar e-mail"}
+        </button>
+      )}
+      <button onClick={hide} className="rounded p-1 hover:bg-amber-100" aria-label="Fechar aviso">
+        <X className="size-4" />
+      </button>
+    </div>
   );
 }
 
@@ -356,6 +405,7 @@ export function AppLayout() {
           <NotificationsMenu />
           <AccountMenu />
         </header>
+        <EmailVerifyBanner />
         <main className={cn(fullBleed ? "pb-[4.5rem] lg:pb-0" : "mx-auto max-w-7xl px-4 py-6 pb-24 sm:px-6 lg:py-8")}>
           <Outlet />
         </main>

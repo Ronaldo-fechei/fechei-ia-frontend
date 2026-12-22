@@ -1,7 +1,7 @@
 import type { AutomationStatus, BillingCycle, Channel, Flow, FlowValidation, PlanFeatureKey, PlanLimitKey, QuickAutomationInput, Tone } from "@veloxia/shared";
 
 export interface Me {
-  user: { id: string; email: string; name: string; role: "user" | "admin" };
+  user: { id: string; email: string; name: string; role: "user" | "admin"; emailVerified?: boolean };
   workspace: {
     id: string;
     name: string;
