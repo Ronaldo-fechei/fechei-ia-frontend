@@ -35,9 +35,19 @@ function Privacy({ contact }: { contact: ReactNode }) {
           senha do Instagram.
         </p>
         <p>
-          <strong>Dados das pessoas que interagem com sua conta:</strong> mensagens do Direct, comentários e interações com Stories enviados à sua conta
-          profissional, identificador com escopo do Instagram, nome de usuário, nome e foto públicos e informações que essas pessoas fornecem nas
-          conversas (como e-mail ou telefone, quando você configura a captura). Esses dados são tratados em seu nome, para prestar o serviço.
+          <strong>Dados do WhatsApp conectado:</strong> com a sua autorização pelo cadastro oficial da Meta, recebemos os identificadores da conta do
+          WhatsApp Business e do número, o nome verificado e um token de acesso que guardamos criptografado.
+        </p>
+        <p>
+          <strong>Dados das pessoas que interagem com sua conta:</strong> mensagens do Direct e do WhatsApp, comentários e interações com Stories
+          enviados à sua conta, identificador com escopo do Instagram, número de telefone do WhatsApp, nome de usuário, nome e foto públicos e
+          informações que essas pessoas fornecem nas conversas (como e-mail ou telefone, quando você configura a captura). Esses dados são tratados em
+          seu nome, para prestar o serviço: em relação a eles, você é o controlador e o {APP_NAME} atua como operador.
+        </p>
+        <p>
+          <strong>Dados de pagamento:</strong> os pagamentos são processados pelo Mercado Pago. Guardamos apenas o plano, os valores, as datas e os
+          identificadores das cobranças; o e-mail do pagador é enviado ao Mercado Pago na contratação, e os dados de cartão são informados
+          diretamente ao Mercado Pago, sem passar pelo {APP_NAME}.
         </p>
         <p>
           <strong>Dados técnicos:</strong> registros de execução das automações, cliques em links rastreados (sem armazenar o endereço IP em texto) e
@@ -52,9 +62,10 @@ function Privacy({ contact }: { contact: ReactNode }) {
       </Section>
       <Section title="4. Compartilhamento">
         <p>
-          Compartilhamos dados apenas com: a Meta (para enviar e receber mensagens pelas APIs oficiais), provedores de infraestrutura (hospedagem, banco
-          de dados e envio de e-mails) e, somente quando você usa os recursos de IA, o provedor do modelo de linguagem, que recebe apenas o texto que
-          você envia para gerar sugestões.
+          Compartilhamos dados apenas com: a Meta (para enviar e receber mensagens pelas APIs oficiais), o Mercado Pago (para processar pagamentos),
+          provedores de infraestrutura (hospedagem, banco de dados e envio de e-mails) e, somente quando você usa os recursos de IA, o provedor do
+          modelo de linguagem, que recebe apenas o texto que você envia para gerar sugestões. Alguns desses provedores ficam fora do Brasil; a
+          transferência internacional ocorre para a execução do contrato com você, nos termos do art. 33 da LGPD.
         </p>
       </Section>
       <Section title="5. Segurança e retenção">
@@ -72,7 +83,14 @@ function Privacy({ contact }: { contact: ReactNode }) {
           <Link to="/exclusao-de-dados" className="text-brand-700 underline">
             exclusão de dados
           </Link>
-          .
+          . Você também pode pedir confirmação do tratamento, informações sobre compartilhamento e revisão de decisões automatizadas, e reclamar à
+          Autoridade Nacional de Proteção de Dados (ANPD).
+        </p>
+      </Section>
+      <Section title="7. Encarregado de dados (DPO)">
+        <p>
+          Para falar com o encarregado pelo tratamento de dados pessoais do {APP_NAME} ({COMPANY_LEGAL_NAME}) ou exercer seus direitos, entre em
+          contato com {contact}. Respondemos às solicitações dos titulares em até 15 dias.
         </p>
       </Section>
     </>
@@ -99,23 +117,44 @@ function Terms({ contact }: { contact: ReactNode }) {
       </Section>
       <Section title="3. Limites da plataforma">
         <p>
-          A Meta impõe regras como a janela de 24 horas para mensagens, uma única resposta privada por comentário e limites de envio. O {APP_NAME}
+          A Meta impõe regras como a janela de 24 horas para mensagens, uma única resposta privada por comentário e limites de envio. O {APP_NAME}{" "}
           respeita essas regras e não oferece métodos para contorná-las. Recursos não disponibilizados oficialmente pela Meta não são oferecidos.
         </p>
       </Section>
-      <Section title="4. Planos">
+      <Section title="4. Planos e limites">
         <p>
           Cada plano possui limites de automações, contatos e mensagens. Ao atingir um limite, as automações afetadas deixam de executar até o próximo
           período ou a mudança de plano.
         </p>
       </Section>
-      <Section title="5. Disponibilidade e responsabilidade">
+      <Section title="5. Pagamento, renovação e cancelamento">
+        <p>
+          Os planos pagos são cobrados pelo Mercado Pago. O plano <strong>mensal</strong> é uma assinatura renovada automaticamente a cada mês no
+          cartão autorizado; o plano <strong>anual</strong> é pago uma vez, à vista, e vale por 12 meses. Preços promocionais valem pelo período
+          informado na contratação e, ao terminar, as cobranças seguintes passam ao preço de tabela vigente.
+        </p>
+        <p>
+          Você pode cancelar a qualquer momento em Configurações → Plano. O cancelamento impede novas cobranças e o plano continua ativo até o fim do
+          período já pago, sem reembolso proporcional desse período (ressalvado o direito de arrependimento abaixo). Se uma cobrança falhar, o plano é
+          mantido por até 3 dias após o vencimento; sem pagamento, a conta volta ao plano gratuito.
+        </p>
+        <p>
+          <strong>Direito de arrependimento:</strong> na primeira contratação de um plano pago, você pode desistir em até 7 dias corridos, contados do
+          pagamento, com devolução integral do valor (art. 49 do Código de Defesa do Consumidor). Para isso, cancele o plano e peça o reembolso entrando
+          em contato com {contact}; o estorno é feito pelo Mercado Pago, no mesmo meio de pagamento.
+        </p>
+        <p>
+          As mensagens do WhatsApp são cobradas pela Meta diretamente na sua conta do WhatsApp Business, conforme a tabela da Meta, e não fazem parte
+          do preço dos planos do {APP_NAME}.
+        </p>
+      </Section>
+      <Section title="6. Disponibilidade e responsabilidade">
         <p>
           Trabalhamos para manter o serviço disponível, mas ele pode sofrer interrupções, inclusive por mudanças nas APIs da Meta. Não nos
           responsabilizamos por perdas decorrentes de indisponibilidade de terceiros.
         </p>
       </Section>
-      <Section title="6. Contato">
+      <Section title="7. Contato">
         <p>Dúvidas sobre estes termos: {contact}.</p>
       </Section>
     </>
