@@ -2,6 +2,7 @@ import { and, desc, eq, gte, ilike, inArray, isNull, or, sql, type SQL } from "d
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import {
+  ACTIVATION_TEMPLATES,
   CHANNELS,
   formatPhone,
   type Channel,
@@ -111,6 +112,16 @@ export async function automationRoutes(app: FastifyInstance) {
   app.get("/templates", async (req) => {
     requireAuth(req);
     return {
+      activationTemplates: ACTIVATION_TEMPLATES.map((t) => ({
+        id: t.id,
+        name: t.name,
+        objective: t.objective,
+        description: t.description,
+        highlights: t.highlights,
+        setupHint: t.setupHint,
+        triggerEvent: t.quick.triggerEvent ?? "dm",
+        channels: t.quick.channels ?? ["instagram"],
+      })),
       templates: TEMPLATES.map((t) => ({
         id: t.id,
         name: t.name,

@@ -61,22 +61,22 @@ export function NewAutomationMenu({ label = "Nova automação" }: { label?: stri
           <Button icon={<Plus className="size-4" />}>{label}</Button>
         </MenuTrigger>
         <MenuContent>
-          <MenuItem icon={<Zap />} onSelect={() => navigate("/app/automacoes/nova")}>
+          <MenuItem icon={<LayoutTemplate />} onSelect={() => navigate("/app/modelos")}>
             <div>
-              <p className="font-medium">Criação rápida</p>
-              <p className="text-xs text-zinc-500">Palavra-chave → resposta, em um formulário</p>
+              <p className="font-medium">Comece por aqui</p>
+              <p className="text-xs text-zinc-500">Modelos por objetivo, prontos para ajustar</p>
+            </div>
+          </MenuItem>
+          <MenuItem icon={<Zap />} onSelect={() => navigate("/app/automacoes/basico")}>
+            <div>
+              <p className="font-medium">Básico sem canvas</p>
+              <p className="text-xs text-zinc-500">Comentário, Stories, palavra-chave e resposta padrão</p>
             </div>
           </MenuItem>
           <MenuItem icon={<Workflow />} onSelect={createFlow}>
             <div>
               <p className="font-medium">Construtor visual</p>
-              <p className="text-xs text-zinc-500">Fluxos com botões, condições e esperas</p>
-            </div>
-          </MenuItem>
-          <MenuItem icon={<LayoutTemplate />} onSelect={() => navigate("/app/modelos")}>
-            <div>
-              <p className="font-medium">Usar um modelo</p>
-              <p className="text-xs text-zinc-500">Link, FAQ, captura de lead e mais</p>
+              <p className="text-xs text-zinc-500">Fluxos avançados com botões, condições e esperas</p>
             </div>
           </MenuItem>
           <MenuSeparator />
@@ -93,7 +93,7 @@ export function NewAutomationMenu({ label = "Nova automação" }: { label?: stri
   );
 }
 
-function AutomationCard({ a }: { a: AutomationSummary }) {
+export function AutomationCard({ a }: { a: AutomationSummary }) {
   const navigate = useNavigate();
   const { setStatus, duplicate, remove } = useAutomationActions();
   const editPath = a.mode === "flow" ? `/app/automacoes/${a.id}/fluxo` : `/app/automacoes/${a.id}/editar`;

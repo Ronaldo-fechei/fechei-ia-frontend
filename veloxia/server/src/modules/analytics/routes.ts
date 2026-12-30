@@ -141,7 +141,35 @@ export async function analyticsRoutes(app: FastifyInstance) {
       .select({ n: sql<number>`count(*)::int` })
       .from(channelAccounts)
       .where(and(eq(channelAccounts.workspaceId, ws.id), isNull(channelAccounts.disconnectedAt)));
+    const [instagramAccounts] = await db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(channelAccounts)
+      .where(
+        and(
+          eq(channelAccounts.workspaceId, ws.id),
+          eq(channelAccounts.channel, "instagram"),
+          eq(channelAccounts.status, "connected"),
+          isNull(channelAccounts.disconnectedAt),
+        ),
+      );
     const [firstMessage] = await db.select({ id: messages.id }).from(messages).where(eq(messages.workspaceId, ws.id)).limit(1);
+    const [firstExecution] = await db
+      .select({ id: automationExecutions.id })
+      .from(automationExecutions)
+      .where(and(eq(automationExecutions.workspaceId, ws.id), sql`${automationExecutions.status} <> 'skipped'`))
+      .limit(1);
+    const [firstAutomatedMessage] = await db
+      .select({ id: messages.id })
+      .from(messages)
+      .where(
+        and(
+          eq(messages.workspaceId, ws.id),
+          eq(messages.direction, "outbound"),
+          eq(messages.source, "automation"),
+          eq(messages.status, "sent"),
+        ),
+      )
+      .limit(1);
 
     const recentActivity = await db
       .select({
@@ -203,9 +231,12 @@ export async function analyticsRoutes(app: FastifyInstance) {
       latestConversations,
       onboarding: {
         channelConnected: accounts.n > 0,
+        instagramConnected: instagramAccounts.n > 0,
         automationCreated: totalAutomations.n > 0,
         automationActive: activeAutomations.n > 0,
         firstMessageReceived: !!firstMessage,
+        firstExecution: !!firstExecution,
+        firstAutomatedMessage: !!firstAutomatedMessage,
         completed: !!ws.onboardingCompletedAt,
       },
     };

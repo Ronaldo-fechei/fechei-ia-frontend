@@ -17,6 +17,7 @@ const NotFound = lazy(() => import("./pages/public/NotFound"));
 const Onboarding = lazy(() => import("./pages/onboarding/Onboarding"));
 const Dashboard = lazy(() => import("./pages/app/Dashboard"));
 const AutomationsList = lazy(() => import("./pages/app/automations/AutomationsList"));
+const BasicPage = lazy(() => import("./pages/app/automations/BasicPage"));
 const AutomationForm = lazy(() => import("./pages/app/automations/AutomationForm"));
 const AutomationDetail = lazy(() => import("./pages/app/automations/AutomationDetail"));
 const FlowBuilderPage = lazy(() => import("./pages/app/automations/flow/FlowBuilderPage"));
@@ -111,6 +112,7 @@ export const router = createBrowserRouter([
             children: [
               { index: true, element: <S><Dashboard /></S> },
               { path: "automacoes", element: <S><AutomationsList /></S> },
+              { path: "automacoes/basico", element: <S><BasicPage /></S> },
               { path: "automacoes/nova", element: <S><AutomationForm /></S> },
               { path: "automacoes/respostas", element: <S><FaqPage /></S> },
               { path: "automacoes/comentarios", element: <S><CommentsPage /></S> },

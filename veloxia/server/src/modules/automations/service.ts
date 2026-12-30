@@ -142,7 +142,7 @@ export async function createAutomation(workspaceId: string, userId: string, inpu
     let quickConfig: Record<string, unknown> | null = null;
     if (input.mode === "quick") {
       const compiled = compileQuick({ ...(input.quick as object), name: input.name });
-      flow = compiled.flow;
+      flow = await resolveTagNames(workspaceId, compiled.flow, tx);
       quickConfig = compiled.quick as unknown as Record<string, unknown>;
     } else {
       flow = input.flow ? parseFlow(input.flow) : emptyFlow(input.triggerEvent ?? "dm");
@@ -221,7 +221,7 @@ export async function updateAutomation(workspaceId: string, userId: string, id: 
     if (input.quick !== undefined) {
       if (current.mode !== "quick") throw badRequest("Esta automação foi editada no construtor visual. Continue editando por lá.");
       const compiled = compileQuick({ ...(input.quick as object), name: input.name ?? current.name });
-      draft = compiled.flow;
+      draft = await resolveTagNames(workspaceId, compiled.flow, tx);
       patch.quickConfig = compiled.quick as unknown as Record<string, unknown>;
     } else if (input.draftFlow !== undefined) {
       draft = await resolveTagNames(workspaceId, parseFlow(input.draftFlow), tx);
@@ -429,7 +429,7 @@ export async function listAutomations(workspaceId: string, filters: ListFilters 
       publishedAt: r.publishedAt,
       errorMessage: r.errorMessage,
       faqQuestion: r.faqQuestion,
-      quickConfig: r.kind === "faq" ? r.quickConfig : undefined,
+      quickConfig: r.mode === "quick" ? r.quickConfig : undefined,
       updatedAt: r.updatedAt,
       createdAt: r.createdAt,
     };

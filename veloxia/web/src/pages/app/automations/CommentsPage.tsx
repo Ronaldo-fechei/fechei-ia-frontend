@@ -1,12 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLink, ImageOff, LayoutTemplate, MessageCircle, Plus } from "lucide-react";
 import { useMemo } from "react";
-import { Link, useNavigate } from "react-router";
-import { toast } from "sonner";
-import { StatusBadge } from "../../../components/automation/badges";
+import { useNavigate } from "react-router";
 import { Badge, Button, ButtonLink, Callout, Card, CardTitle, EmptyState, PageHeader, Skeleton } from "../../../components/ui";
 import { useAutomations } from "../../../hooks/useAutomations";
-import { api, errorMessage } from "../../../lib/api";
+import { AutomationCard } from "./AutomationsList";
+import { api } from "../../../lib/api";
 import { formatNumber, relativeTime } from "../../../lib/format";
 import type { InstagramAccount } from "../../../lib/types";
 
@@ -66,14 +65,7 @@ export default function CommentsPage() {
   });
   const mediaById = useMemo(() => new Map((media.data?.media ?? []).map((m) => [m.id, m])), [media.data]);
 
-  const useTemplate = async () => {
-    try {
-      const { automation } = await api.post<{ automation: { id: string } }>("/automations/from-template", { templateId: "comentario-dm" });
-      navigate(`/app/automacoes/${automation.id}/fluxo`);
-    } catch (err) {
-      toast.error(errorMessage(err));
-    }
-  };
+  const useTemplate = () => navigate("/app/automacoes/nova?modelo=achadinho-comentario-dm");
 
   return (
     <div className="space-y-6">
@@ -85,7 +77,7 @@ export default function CommentsPage() {
             <Button variant="secondary" icon={<LayoutTemplate className="size-4" />} onClick={useTemplate}>
               Usar modelo
             </Button>
-            <ButtonLink to="/app/automacoes/nova?gatilho=comment" icon={<Plus className="size-4" />}>
+            <ButtonLink to="/app/automacoes/nova?modelo=achadinho-comentario-dm" icon={<Plus className="size-4" />}>
               Nova automação de comentário
             </ButtonLink>
           </>
@@ -108,20 +100,11 @@ export default function CommentsPage() {
         ) : !automations?.automations.length ? (
           <EmptyState icon={<MessageCircle className="size-6" />} title="Nenhuma automação de comentário" description="Crie uma para transformar comentários em conversas no Direct." />
         ) : (
-          <ul className="divide-y divide-zinc-100">
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {automations.automations.map((a) => (
-              <li key={a.id}>
-                <Link to={`/app/automacoes/${a.id}`} className="flex flex-wrap items-center gap-3 py-3 hover:bg-zinc-50">
-                  <span className="min-w-0 flex-1 font-medium">{a.name}</span>
-                  <span className="flex flex-wrap gap-1">
-                    {a.keywords.length ? a.keywords.slice(0, 4).map((k) => <Badge key={k} tone="brand">{k.toUpperCase()}</Badge>) : <Badge>Qualquer comentário</Badge>}
-                  </span>
-                  <span className="text-sm text-zinc-500">{formatNumber(a.executionsCount)} disparos</span>
-                  <StatusBadge status={a.status} />
-                </Link>
-              </li>
+              <AutomationCard key={a.id} a={a} />
             ))}
-          </ul>
+          </div>
         )}
       </Card>
 

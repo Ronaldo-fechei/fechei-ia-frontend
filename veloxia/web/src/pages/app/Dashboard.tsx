@@ -48,39 +48,90 @@ interface DashboardData {
     contactName: string | null;
     contactPic: string | null;
   }[];
-  onboarding: { channelConnected: boolean; automationCreated: boolean; automationActive: boolean; firstMessageReceived: boolean; completed: boolean };
+  onboarding: {
+    channelConnected: boolean;
+    instagramConnected: boolean;
+    automationCreated: boolean;
+    automationActive: boolean;
+    firstMessageReceived: boolean;
+    firstExecution: boolean;
+    firstAutomatedMessage: boolean;
+    completed: boolean;
+  };
 }
 
 function Checklist({ o }: { o: DashboardData["onboarding"] }) {
   const steps = [
-    { done: o.channelConnected, label: "Conectar o Instagram ou o WhatsApp", to: "/app/canais" },
-    { done: o.automationCreated, label: "Criar a primeira automação", to: "/app/automacoes/nova" },
-    { done: o.automationActive, label: "Publicar uma automação", to: "/app/automacoes" },
-    { done: o.firstMessageReceived, label: "Receber a primeira mensagem", to: "/app/ajuda" },
+    {
+      done: o.instagramConnected,
+      label: "Conectar o Instagram",
+      hint: "Conta profissional com permissões de mensagens e comentários.",
+      to: "/app/canais?canal=instagram",
+      cta: "Conectar Instagram",
+    },
+    {
+      done: o.automationActive,
+      label: "Publicar a primeira automação",
+      hint: o.automationCreated ? "Você já tem um rascunho: revise e publique." : "Use um modelo pronto e ajuste palavra, mensagem e link.",
+      to: o.automationCreated ? "/app/automacoes/basico" : "/app/modelos",
+      cta: o.automationCreated ? "Publicar automação" : "Comece por aqui",
+    },
+    {
+      done: o.firstExecution,
+      label: "Testar no seu próprio post ou Direct",
+      hint: "Comente a palavra-chave em um post seu ou envie a palavra no Direct de outra conta.",
+      to: "/app/automacoes/comentarios",
+      cta: "Ver como testar",
+    },
+    {
+      done: o.firstAutomatedMessage,
+      label: "Ver a primeira DM automática",
+      hint: "Quando a primeira resposta sair, ela aparece aqui e nos logs.",
+      to: "/app/automacoes/logs",
+      cta: "Ver resultado",
+    },
   ];
   const done = steps.filter((s) => s.done).length;
   if (done === steps.length) return null;
+  const next = steps.find((s) => !s.done)!;
   return (
     <Card className="border-brand-200 bg-gradient-to-br from-brand-50 to-white">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p className="text-sm font-semibold text-brand-800">Primeiros passos · {done}/{steps.length}</p>
-          <p className="mt-0.5 text-sm text-zinc-600">Complete a configuração para seu robô começar a responder.</p>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold text-brand-800">Ativação da Veloxia · {done}/{steps.length}</p>
+          <p className="mt-0.5 text-sm text-zinc-600">
+            Próximo passo: <strong className="text-zinc-800">{next.label}</strong>. {next.hint}
+          </p>
+          <div className="mt-3 h-2 overflow-hidden rounded-full bg-white ring-1 ring-brand-100" aria-label={`${done} de ${steps.length} etapas concluídas`}>
+            <div className="h-full rounded-full bg-brand-500 transition-all" style={{ width: `${(done / steps.length) * 100}%` }} />
+          </div>
         </div>
-        <ButtonLink to="/onboarding" size="sm">
-          Continuar configuração
+        <ButtonLink to={next.to} size="sm" className="shrink-0">
+          {next.cta}
         </ButtonLink>
       </div>
-      <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        {steps.map((s) => (
+      <ol className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        {steps.map((s, index) => (
           <li key={s.label}>
-            <Link to={s.to} className={cn("flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm ring-1 ring-zinc-200 hover:ring-brand-300", s.done && "text-zinc-400 line-through")}>
-              {s.done ? <CircleCheck className="size-4 shrink-0 text-emerald-500" /> : <Circle className="size-4 shrink-0 text-zinc-300" />}
-              {s.label}
+            <Link
+              to={s.to}
+              className={cn(
+                "flex h-full items-start gap-2 rounded-lg bg-white px-3 py-2 text-sm ring-1 ring-zinc-200 hover:ring-brand-300",
+                s.done && "text-zinc-400",
+                s === next && "ring-brand-300",
+              )}
+            >
+              {s.done ? <CircleCheck className="mt-0.5 size-4 shrink-0 text-emerald-500" /> : <Circle className="mt-0.5 size-4 shrink-0 text-zinc-300" />}
+              <span>
+                <span className={cn("block font-medium", s.done && "line-through")}>
+                  {index + 1}. {s.label}
+                </span>
+                <span className="mt-0.5 block text-xs text-zinc-500">{s.hint}</span>
+              </span>
             </Link>
           </li>
         ))}
-      </ul>
+      </ol>
     </Card>
   );
 }

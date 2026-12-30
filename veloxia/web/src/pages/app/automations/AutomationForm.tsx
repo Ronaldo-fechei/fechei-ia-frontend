@@ -2,7 +2,7 @@ import { ArrowLeft, Clock, MessageCircle, MessagesSquare, Radio, Rocket, Save, U
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
-import { CHANNEL_INFO, COOLDOWN_PRESETS, DELAY_PRESETS, TRIGGER_EVENT_INFO, type Channel, type MatchType, type TriggerEvent } from "@veloxia/shared";
+import { CHANNEL_INFO, COOLDOWN_PRESETS, DELAY_PRESETS, TRIGGER_EVENT_INFO, getActivationTemplate, type Channel, type MatchType, type TriggerEvent } from "@veloxia/shared";
 import { ChannelGlyph } from "../../../components/brand/Logo";
 import { KeywordEditor, type KeywordValue } from "../../../components/automation/KeywordEditor";
 import { ImageField } from "../../../components/automation/ImageField";
@@ -36,6 +36,12 @@ interface FormState {
   publicReplies: string[];
   cooldownSeconds: number;
   priority: number;
+  catchAll: boolean;
+  captureField: "none" | "email" | "phone";
+  captureQuestion: string;
+  successMessage: string;
+  tagName: string;
+  linkRequired: boolean;
 }
 
 const EMPTY: FormState = {
@@ -54,6 +60,12 @@ const EMPTY: FormState = {
   publicReplies: ["Te enviei no Direct! 📩"],
   cooldownSeconds: 60,
   priority: 0,
+  catchAll: false,
+  captureField: "none",
+  captureQuestion: "",
+  successMessage: "",
+  tagName: "",
+  linkRequired: false,
 };
 
 const TRIGGER_OPTIONS: { value: TriggerEvent; icon: ReactNode }[] = [
@@ -83,6 +95,12 @@ function fromAutomation(a: AutomationFull): FormState {
     publicReplies: q.publicReplies?.length ? q.publicReplies : EMPTY.publicReplies,
     cooldownSeconds: a.cooldownSeconds,
     priority: a.priority,
+    catchAll: !!q.catchAll,
+    captureField: q.captureField ?? "none",
+    captureQuestion: q.captureQuestion ?? "",
+    successMessage: q.successMessage ?? "",
+    tagName: q.tagName ?? "",
+    linkRequired: !!q.linkRequired,
   };
 }
 
@@ -136,8 +154,31 @@ export default function AutomationForm() {
     const trigger = params.get("gatilho") as QuickEvent | null;
     if (trigger && ["dm", "comment", "story_reply", "story_mention"].includes(trigger)) initial.triggerEvent = trigger;
     if (initial.triggerEvent === "comment") initial.publicReplyEnabled = true;
-    const canal = params.get("canal");
-    if (canal === "whatsapp") initial.channels = ["whatsapp"];
+    const modelo = getActivationTemplate(params.get("modelo") ?? "");
+    if (modelo) {
+      const q = modelo.quick;
+      Object.assign(initial, {
+        name: q.name,
+        triggerEvent: q.triggerEvent ?? "dm",
+        channels: ["instagram"],
+        keywords: (q.keywords ?? []).map((k) => ({ text: k.text, matchType: k.matchType ?? "contains_word", caseSensitive: !!k.caseSensitive, ignoreAccents: k.ignoreAccents !== false })),
+        message: q.message,
+        linkUrl: q.linkUrl ?? "",
+        buttonTitle: q.buttonTitle ?? "",
+        imageUrl: q.imageUrl ?? "",
+        delaySeconds: q.delaySeconds ?? 0,
+        mediaIds: q.mediaIds ?? [],
+        mediaScope: q.mediaIds?.length ? "specific" : "all",
+        publicReplyEnabled: !!q.publicReplyEnabled,
+        publicReplies: q.publicReplies?.length ? q.publicReplies : EMPTY.publicReplies,
+        catchAll: !!q.catchAll,
+        captureField: q.captureField ?? "none",
+        captureQuestion: q.captureQuestion ?? "",
+        successMessage: q.successMessage ?? "",
+        tagName: q.tagName ?? "",
+        linkRequired: !!q.linkRequired,
+      });
+    }
     if (params.get("origem") === "ia") Object.assign(initial, readAiDraft() ?? {});
     return initial;
   });
@@ -148,10 +189,6 @@ export default function AutomationForm() {
   useEffect(() => {
     if (automation && automation.mode === "quick") setForm(fromAutomation(automation));
   }, [automation]);
-  // Nova automação: se só o WhatsApp estiver conectado, já começa por ele.
-  useEffect(() => {
-    if (!editing && channelData && !instagram.length && whatsapp.length && !params.get("canal")) setForm((f) => ({ ...f, channels: ["whatsapp"] }));
-  }, [editing, channelData, instagram.length, whatsapp.length, params]);
 
   const channels: Channel[] = form.triggerEvent === "dm" ? form.channels : ["instagram"];
   const shownChannel: Channel = channels.includes(previewChannel) ? previewChannel : channels[0];
@@ -165,10 +202,16 @@ export default function AutomationForm() {
     const out: SimOutput["content"][] = [];
     if (form.imageUrl && !isComment) out.push({ kind: "image", url: form.imageUrl });
     const text = previewText(form.message || "Sua resposta aparece aqui…", form.linkUrl);
-    if (form.linkUrl) out.push({ kind: "buttons", text, buttons: [{ type: "url", title: form.buttonTitle || "Abrir link", url: form.linkUrl }] });
+    if (form.captureField !== "none") {
+      out.push({ kind: "text", text });
+      if (form.captureQuestion) out.push({ kind: "text", text: form.captureQuestion });
+      const success = form.successMessage || "Obrigado! Salvei seu contato por aqui. 💜";
+      if (form.linkUrl) out.push({ kind: "buttons", text: success, buttons: [{ type: "url", title: form.buttonTitle || "Abrir link", url: form.linkUrl }] });
+      else out.push({ kind: "text", text: success });
+    } else if (form.linkUrl) out.push({ kind: "buttons", text, buttons: [{ type: "url", title: form.buttonTitle || "Abrir link", url: form.linkUrl }] });
     else out.push({ kind: "text", text });
     return out;
-  }, [form.imageUrl, form.message, form.linkUrl, form.buttonTitle, isComment]);
+  }, [form.imageUrl, form.message, form.linkUrl, form.buttonTitle, form.captureField, form.captureQuestion, form.successMessage, isComment]);
 
   if (editing && isLoading) return <Skeleton className="h-96" />;
   if (editing && automation && automation.mode === "flow") {
@@ -195,7 +238,7 @@ export default function AutomationForm() {
     const quick = {
       triggerEvent: form.triggerEvent,
       channels,
-      keywords: isMention ? [] : form.keywords,
+      keywords: isMention || form.catchAll ? [] : form.keywords,
       message: form.message,
       linkUrl: form.linkUrl.trim(),
       buttonTitle: form.linkUrl.trim() ? form.buttonTitle.trim() || "Abrir link" : "",
@@ -204,7 +247,18 @@ export default function AutomationForm() {
       mediaIds: isComment && form.mediaScope === "specific" ? form.mediaIds : [],
       publicReplyEnabled: isComment && form.publicReplyEnabled,
       publicReplies: form.publicReplies.filter((r) => r.trim()),
+      catchAll: form.triggerEvent === "dm" && form.catchAll,
+      captureField: form.captureField,
+      captureQuestion: form.captureQuestion.trim(),
+      successMessage: form.successMessage.trim(),
+      tagName: form.tagName.trim(),
+      linkRequired: form.linkRequired,
     };
+    if (publish && /\[[A-ZÁÉÍÓÚÂÊÔÃÕÇ -]+\]/.test(form.message)) {
+      setErrors({ message: "Troque o texto entre colchetes pelo valor real antes de publicar." });
+      setSaving(null);
+      return;
+    }
     try {
       const body = { name: form.name.trim() || "Nova automação", quick, cooldownSeconds: form.cooldownSeconds, priority: form.priority, publish };
       const res = editing
@@ -239,8 +293,8 @@ export default function AutomationForm() {
             <ArrowLeft className="size-4" /> Voltar
           </Link>
         }
-        title={editing ? "Editar automação" : "Nova automação"}
-        description="Defina quando responder e o que enviar. Você pode testar antes de publicar."
+        title={editing ? "Editar automação básica" : getActivationTemplate(params.get("modelo") ?? "")?.name ?? "Nova automação básica"}
+        description={getActivationTemplate(params.get("modelo") ?? "")?.setupHint ?? "Formulário simples, sem canvas: defina quando responder e o que enviar. Você pode testar antes de publicar."}
         actions={automation && <StatusBadge status={automation.status} />}
       />
 
@@ -257,11 +311,14 @@ export default function AutomationForm() {
               {(["instagram", "whatsapp"] as Channel[]).map((c) => {
                 const on = form.channels.includes(c);
                 const connected = c === "instagram" ? instagram.length > 0 : whatsapp.length > 0;
+                const whatsappSoon = c === "whatsapp" && !editing;
                 return (
                   <button
                     key={c}
                     type="button"
                     aria-pressed={on}
+                    disabled={whatsappSoon}
+                    title={whatsappSoon ? "WhatsApp em breve" : undefined}
                     onClick={() => {
                       const next = on ? form.channels.filter((x) => x !== c) : [...form.channels, c];
                       if (!next.length) return;
@@ -271,11 +328,12 @@ export default function AutomationForm() {
                     className={cn(
                       "flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-medium transition",
                       on ? "border-brand-500 bg-brand-50/60 text-brand-800 ring-1 ring-brand-500" : "border-zinc-200 text-zinc-600 hover:border-zinc-300",
+                      whatsappSoon && "cursor-not-allowed opacity-60",
                     )}
                   >
                     <ChannelGlyph channel={c} className="size-4" />
                     {CHANNEL_INFO[c].label}
-                    {!connected && <span className="text-xs font-normal text-zinc-400">(não conectado)</span>}
+                    {whatsappSoon ? <span className="text-xs font-semibold text-amber-700">Em breve</span> : !connected && <span className="text-xs font-normal text-zinc-400">(não conectado)</span>}
                   </button>
                 );
               })}
@@ -291,8 +349,13 @@ export default function AutomationForm() {
                     type="button"
                     disabled={!info.available}
                     onClick={() => {
-                      set("triggerEvent", value as QuickEvent);
-                      if (value === "comment") set("publicReplyEnabled", true);
+                      setForm((f) => ({
+                        ...f,
+                        triggerEvent: value as QuickEvent,
+                        publicReplyEnabled: value === "comment" ? true : f.publicReplyEnabled,
+                        catchAll: value === "dm" ? f.catchAll : false,
+                        captureField: value === "dm" || value === "story_reply" ? f.captureField : "none",
+                      }));
                     }}
                     className={cn(
                       "flex gap-3 rounded-xl border p-3 text-left transition",
@@ -321,7 +384,16 @@ export default function AutomationForm() {
                   : "Opcional: deixe vazio para responder a qualquer " + (isComment ? "comentário." : "resposta ao Story.")
               }
             >
-              <KeywordEditor value={form.keywords} onChange={(v) => set("keywords", v)} invalid={!!errors.keywords} />
+              {form.triggerEvent === "dm" && (
+                <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-zinc-200 p-3">
+                  <div>
+                    <p className="text-sm font-medium">Resposta padrão / boas-vindas</p>
+                    <p className="text-xs text-zinc-500">Responde qualquer DM somente quando nenhuma palavra-chave de outra automação combinar.</p>
+                  </div>
+                  <Switch checked={form.catchAll} onCheckedChange={(v) => set("catchAll", v)} label="Resposta padrão" />
+                </div>
+              )}
+              {!form.catchAll && <KeywordEditor value={form.keywords} onChange={(v) => set("keywords", v)} invalid={!!errors.keywords} />}
               {errors.keywords && <p className="mt-1.5 text-xs text-red-600">{errors.keywords}</p>}
             </Section>
           )}
@@ -390,9 +462,50 @@ export default function AutomationForm() {
             </p>
           </Section>
 
-          <Section step={isComment ? 6 : isMention ? 4 : 5} title="Link, imagem e atraso" description="Tudo opcional.">
+          <Section step={isComment ? 6 : isMention ? 4 : 5} title="Contato e organização" description="Opcional: colete um dado e marque o contato com uma tag.">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Coletar contato" error={errors.captureField} hint="A pessoa digita o dado no Direct; ele fica salvo no contato.">
+                <Select
+                  value={form.captureField}
+                  disabled={!(form.triggerEvent === "dm" || form.triggerEvent === "story_reply")}
+                  onChange={(e) => {
+                    const captureField = e.target.value as FormState["captureField"];
+                    setForm((f) => ({
+                      ...f,
+                      captureField,
+                      captureQuestion:
+                        captureField === "email"
+                          ? "Qual é o seu melhor e-mail?"
+                          : captureField === "phone"
+                            ? "Qual é o seu telefone com DDD?"
+                            : f.captureQuestion,
+                    }));
+                  }}
+                >
+                  <option value="none">Não coletar</option>
+                  <option value="email">E-mail</option>
+                  <option value="phone">Telefone / WhatsApp digitado</option>
+                </Select>
+              </Field>
+              <Field label="Tag do contato" optional hint="Ex.: Interessado, Lead, Participante do sorteio.">
+                <Input value={form.tagName} onChange={(e) => set("tagName", e.target.value)} placeholder="Interessado" maxLength={60} />
+              </Field>
+            </div>
+            {form.captureField !== "none" && (
+              <div className="mt-4 grid gap-4">
+                <Field label="Pergunta" error={errors.captureQuestion}>
+                  <Input value={form.captureQuestion} onChange={(e) => set("captureQuestion", e.target.value)} maxLength={1000} />
+                </Field>
+                <Field label="Mensagem depois que responder" optional hint="Se houver link abaixo, ele entra como botão nesta mensagem.">
+                  <MessageEditor value={form.successMessage} onChange={(v) => set("successMessage", v)} rows={3} placeholder="Obrigado! Salvei seu contato por aqui. 💜" />
+                </Field>
+              </div>
+            )}
+          </Section>
+
+          <Section step={isComment ? 7 : isMention ? 5 : 6} title="Link, imagem e atraso" description={form.linkRequired ? "Este modelo precisa do link para publicar." : "Tudo opcional."}>
             <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_200px]">
-              <Field label="Link (URL)" optional error={errors.linkUrl} hint="Mercado Livre, Shopee, Amazon, Kabum, WhatsApp, seu site… Cliques são contados.">
+              <Field label="Link (URL)" optional={!form.linkRequired} error={errors.linkUrl} hint="Mercado Livre, Shopee, Amazon, seu site… Cliques são contados.">
                 <Input value={form.linkUrl} onChange={(e) => set("linkUrl", e.target.value)} placeholder="https://" invalid={!!errors.linkUrl} inputMode="url" />
               </Field>
               <Field label="Texto do botão" error={errors.buttonTitle} hint="Até 20 caracteres.">

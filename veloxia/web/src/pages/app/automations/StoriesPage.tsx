@@ -1,10 +1,8 @@
 import { Plus, Radio, UserPlus, Zap } from "lucide-react";
-import { Link } from "react-router";
 import { TRIGGER_EVENT_INFO } from "@veloxia/shared";
-import { StatusBadge, TriggerBadge } from "../../../components/automation/badges";
 import { Badge, ButtonLink, Callout, Card, CardTitle, EmptyState, PageHeader, Skeleton } from "../../../components/ui";
 import { useAutomations } from "../../../hooks/useAutomations";
-import { formatNumber } from "../../../lib/format";
+import { AutomationCard } from "./AutomationsList";
 
 export default function StoriesPage() {
   const replies = useAutomations({ triggerEvent: "story_reply" });
@@ -22,7 +20,7 @@ export default function StoriesPage() {
             <ButtonLink to="/app/automacoes/nova?gatilho=story_mention" variant="secondary" icon={<Radio className="size-4" />}>
               Menção em Story
             </ButtonLink>
-            <ButtonLink to="/app/automacoes/nova?gatilho=story_reply" icon={<Plus className="size-4" />}>
+            <ButtonLink to="/app/automacoes/nova?modelo=stories-link" icon={<Plus className="size-4" />}>
               Resposta ao Story
             </ButtonLink>
           </>
@@ -62,18 +60,11 @@ export default function StoriesPage() {
             action={<ButtonLink to="/app/modelos">Ver modelos de Story</ButtonLink>}
           />
         ) : (
-          <ul className="divide-y divide-zinc-100">
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {list.map((a) => (
-              <li key={a.id}>
-                <Link to={`/app/automacoes/${a.id}`} className="flex flex-wrap items-center gap-3 py-3 hover:bg-zinc-50">
-                  <span className="min-w-0 flex-1 font-medium">{a.name}</span>
-                  <TriggerBadge event={a.triggerEvent} />
-                  <span className="text-sm text-zinc-500">{formatNumber(a.executionsCount)} disparos</span>
-                  <StatusBadge status={a.status} />
-                </Link>
-              </li>
+              <AutomationCard key={a.id} a={a} />
             ))}
-          </ul>
+          </div>
         )}
       </Card>
     </div>

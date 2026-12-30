@@ -50,6 +50,7 @@ const NAV: NavItem[] = [
     icon: <Zap />,
     children: [
       { to: "/app/automacoes", label: "Minhas automações", end: true },
+      { to: "/app/automacoes/basico", label: "Básico sem canvas" },
       { to: "/app/automacoes/respostas", label: "Respostas automáticas" },
       { to: "/app/automacoes/comentarios", label: "Comentários → DM" },
       { to: "/app/automacoes/stories", label: "Stories" },
@@ -220,6 +221,45 @@ function EmailVerifyBanner() {
         </button>
       )}
       <button onClick={hide} className="rounded p-1 hover:bg-amber-100" aria-label="Fechar aviso">
+        <X className="size-4" />
+      </button>
+    </div>
+  );
+}
+
+/** Convite discreto para o Starter, somente no plano Grátis. */
+function StarterBanner() {
+  const { me } = useAuth();
+  const { pathname } = useLocation();
+  const [hidden, setHidden] = useState(() => {
+    try {
+      return sessionStorage.getItem("veloxia:hide-starter-banner") === "1";
+    } catch {
+      return false;
+    }
+  });
+  if (!me || me.plan.id !== "free" || me.user.role === "admin" || hidden || pathname.startsWith("/app/configuracoes")) return null;
+  const hide = () => {
+    setHidden(true);
+    try {
+      sessionStorage.setItem("veloxia:hide-starter-banner", "1");
+    } catch {
+      /* sem armazenamento: só esconde nesta tela */
+    }
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-brand-100 bg-brand-50 px-4 py-2 text-sm text-brand-950 sm:px-6">
+      <Zap className="size-4 shrink-0 text-brand-700" />
+      <span className="min-w-0 flex-1">
+        <strong>Starter:</strong> 1.000 contatos/mês e automações ilimitadas no Instagram por R$39,90/mês.
+      </span>
+      <Link
+        to="/app/configuracoes?aba=plano"
+        className="shrink-0 rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-700"
+      >
+        Ver preço
+      </Link>
+      <button onClick={hide} className="rounded p-1 text-brand-800 hover:bg-brand-100" aria-label="Fechar convite do Starter">
         <X className="size-4" />
       </button>
     </div>
@@ -414,6 +454,7 @@ export function AppLayout() {
           <AccountMenu />
         </header>
         <EmailVerifyBanner />
+        <StarterBanner />
         <main className={cn(fullBleed ? "pb-[4.5rem] lg:pb-0" : "mx-auto max-w-7xl px-4 py-6 pb-24 sm:px-6 lg:py-8")}>
           <Outlet />
         </main>
