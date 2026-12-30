@@ -67,6 +67,33 @@ export function BarsChart({ data, xKey, yKey, label, color = "#7c4dff", height =
   );
 }
 
+/** Mini tendência diária para cartões de métrica (SVG leve, sem eixos). */
+export function Sparkline({ values, color = "#7c4dff", height = 36, label }: { values: number[]; color?: string; height?: number; label?: string }) {
+  if (values.length < 2) return <div style={{ height }} aria-hidden="true" />;
+  const width = 120;
+  const max = Math.max(...values, 1);
+  const min = Math.min(...values, 0);
+  const span = max - min || 1;
+  const points = values.map((v, i) => [(i / (values.length - 1)) * width, height - 3 - ((v - min) / span) * (height - 6)] as const);
+  const line = points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  const area = `0,${height} ${line} ${width},${height}`;
+  const last = points[points.length - 1];
+  const id = `spark-${color.replace("#", "")}`;
+  return (
+    <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" style={{ height }} className="w-full" role="img" aria-label={label ?? "Tendência do período"}>
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={color} stopOpacity={0.22} />
+          <stop offset="100%" stopColor={color} stopOpacity={0} />
+        </linearGradient>
+      </defs>
+      <polygon points={area} fill={`url(#${id})`} />
+      <polyline points={line} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      <circle cx={last[0]} cy={last[1]} r={2.5} fill={color} />
+    </svg>
+  );
+}
+
 /** Lista com barras proporcionais (rankings). */
 export function BarList({ items, emptyText = "Sem dados no período." }: { items: { label: string; value: number; hint?: string }[]; emptyText?: string }) {
   if (!items.length) return <p className="py-6 text-center text-sm text-zinc-500">{emptyText}</p>;

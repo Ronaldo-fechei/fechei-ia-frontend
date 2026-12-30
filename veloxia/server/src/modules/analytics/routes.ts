@@ -128,8 +128,10 @@ export async function analyticsRoutes(app: FastifyInstance) {
   app.get("/dashboard", async (req) => {
     const auth = requireAuth(req);
     const ws = auth.workspace;
-    const range = resolveRange("30d", ws.timezone);
-    const prevRange = { from: addDays(range.from, -30), to: addDays(range.from, -1) };
+    // Período da Dashboard: 7 ou 30 dias (90+ segue no Analytics avançado).
+    const q = parse(z.object({ range: z.enum(["7d", "30d"]).default("30d") }), req.query);
+    const range = resolveRange(q.range, ws.timezone);
+    const prevRange = { from: addDays(range.from, -range.days), to: addDays(range.from, -1) };
     const [current, previous] = await Promise.all([totals(ws.id, range.from, range.to), totals(ws.id, prevRange.from, prevRange.to)]);
     const [activeAutomations] = await db
       .select({ n: sql<number>`count(*)::int` })
@@ -207,9 +209,22 @@ export async function analyticsRoutes(app: FastifyInstance) {
       .orderBy(desc(conversations.lastMessageAt))
       .limit(6);
 
+    const [unread] = await db
+      .select({ conversations: sql<number>`count(*)::int`, messages: sql<number>`coalesce(sum(${conversations.unreadCount}), 0)::int` })
+      .from(conversations)
+      .where(and(eq(conversations.workspaceId, ws.id), sql`${conversations.unreadCount} > 0`));
+
     const executionsOk = current.executions - current.executions_failed;
     return {
       range,
+      generatedAt: new Date().toISOString(),
+      status: {
+        instagramConnected: instagramAccounts.n > 0,
+        channelConnected: accounts.n > 0,
+        activeAutomations: activeAutomations.n,
+        unreadConversations: unread.conversations,
+        unreadMessages: unread.messages,
+      },
       cards: {
         messagesIn: { value: current.messages_in, previous: previous.messages_in },
         messagesAutomated: { value: current.messages_out_auto, previous: previous.messages_out_auto },
@@ -219,12 +234,15 @@ export async function analyticsRoutes(app: FastifyInstance) {
         responseRate: { value: pct(executionsOk, current.messages_in + current.comments_in), previous: pct(previous.executions - previous.executions_failed, previous.messages_in + previous.comments_in) },
         conversationsStarted: { value: current.conversations_new, previous: previous.conversations_new },
       },
-      performance: (await series(ws.id, addDays(range.to, -13), range.to)).map((d) => ({
+      // Série diária completa do período escolhido: alimenta gráfico e sparklines.
+      performance: (await series(ws.id, range.from, range.to)).map((d) => ({
         day: d.day,
         messagesIn: d.messages_in,
         automated: d.messages_out_auto,
         executions: d.executions,
         clicks: d.link_clicks,
+        contacts: d.contacts_new,
+        conversations: d.conversations_new,
       })),
       topAutomations: await topAutomations(ws.id, range.from, range.to),
       recentActivity,

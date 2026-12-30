@@ -201,6 +201,17 @@ describe("stories, simulador, palavras-chave, dashboard e analytics", () => {
     expect(d.cards.responseRate.value).toBe(50);
     expect(d.topAutomations[0].name).toBe("Link");
     expect(d.onboarding).toMatchObject({ channelConnected: true, automationActive: true, firstMessageReceived: true });
+    expect(d.range.days).toBe(30);
+    expect(d.performance).toHaveLength(30);
+    expect(d.status).toMatchObject({ instagramConnected: true, activeAutomations: 1 });
+    expect(d.generatedAt).toBeTruthy();
+
+    // Período de 7 dias comanda cards e série; período fora do permitido é recusado.
+    const d7 = (await api(s, "GET", "/api/dashboard?range=7d")).json();
+    expect(d7.range.days).toBe(7);
+    expect(d7.performance).toHaveLength(7);
+    expect(d7.cards.messagesIn.value).toBe(2);
+    expect((await api(s, "GET", "/api/dashboard?range=90d")).statusCode).toBe(400);
 
     const a = (await api(s, "GET", "/api/analytics?range=7d")).json();
     expect(a.totals.messages_in).toBe(2);
