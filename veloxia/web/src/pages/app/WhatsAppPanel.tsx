@@ -19,6 +19,14 @@ interface WhatsAppConfig {
   graphApiVersion: string;
 }
 
+/**
+ * Bloqueio temporário da conexão de clientes no WhatsApp enquanto a Meta não
+ * libera a integração (verificação da empresa + Provedor de Tecnologia).
+ * Backend, webhooks e configuração permanecem intactos; para reativar a UI,
+ * basta voltar esta constante para false.
+ */
+const WHATSAPP_CONNECTION_COMING_SOON = true;
+
 const QUALITY: Record<string, { label: string; tone: "green" | "yellow" | "red" | "gray" }> = {
   GREEN: { label: "Alta", tone: "green" },
   YELLOW: { label: "Média", tone: "yellow" },
@@ -61,9 +69,22 @@ export function ConnectWhatsAppButton({ label = "Conectar WhatsApp", variant = "
     }
   };
   return (
-    <Button variant={variant} size="lg" loading={loading} disabled={!config?.enabled} icon={<WhatsAppGlyph className="size-5" />} onClick={start}>
-      {label}
-    </Button>
+    <span className="inline-flex flex-col items-start gap-2">
+      <Button
+        variant={variant}
+        size="lg"
+        loading={loading}
+        disabled={!config?.enabled || WHATSAPP_CONNECTION_COMING_SOON}
+        aria-disabled={!config?.enabled || WHATSAPP_CONNECTION_COMING_SOON}
+        title={WHATSAPP_CONNECTION_COMING_SOON ? "Em breve" : undefined}
+        icon={<WhatsAppGlyph className="size-5" />}
+        onClick={start}
+      >
+        {label}
+        {WHATSAPP_CONNECTION_COMING_SOON && <Badge tone="yellow">Em breve</Badge>}
+      </Button>
+      {WHATSAPP_CONNECTION_COMING_SOON && <span className="text-xs text-zinc-500">A conexão do WhatsApp será liberada em breve.</span>}
+    </span>
   );
 }
 
@@ -492,12 +513,14 @@ export function WhatsAppPanel() {
         <div>
           <h2 className="text-xl font-semibold">Conecte o WhatsApp da sua empresa</h2>
           <p className="mt-2 max-w-xl text-zinc-600">
-            Uma janela oficial da Meta vai abrir para você entrar com o Facebook, escolher a empresa e o número. Nós <strong>nunca</strong> pedimos senha
-            nem código do WhatsApp para você digitar aqui.
+            A conexão do WhatsApp está <strong>em breve</strong> e será liberada assim que a integração estiver disponível. Quando abrir, uma janela oficial
+            da Meta permitirá entrar com o Facebook, escolher a empresa e o número. Nós <strong>nunca</strong> pedimos senha nem código do WhatsApp para você
+            digitar aqui.
           </p>
         </div>
         <Checkbox
           checked={coexistence}
+          disabled={WHATSAPP_CONNECTION_COMING_SOON}
           onChange={setCoexistence}
           label="Este número já é usado no app WhatsApp Business"
           description="Você continua usando o app no celular e o Veloxia responde pela API no mesmo número (se a Meta liberar para o seu número)."
