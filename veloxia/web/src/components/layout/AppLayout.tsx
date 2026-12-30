@@ -14,6 +14,7 @@ import {
   BookOpenCheck,
   Menu as MenuIcon,
   MessagesSquare,
+  MessageSquareText,
   Radio,
   Settings,
   Shield,
@@ -63,6 +64,7 @@ const NAV: NavItem[] = [
   { to: "/app/modelos", label: "Modelos", icon: <LayoutTemplate /> },
   { to: "/app/analytics", label: "Analytics", icon: <ChartColumn /> },
   { to: "/app/configuracoes", label: "Configurações", icon: <Settings /> },
+  { to: "/app/feedback", label: "Feedback", icon: <MessageSquareText /> },
   { to: "/app/ajuda", label: "Ajuda", icon: <LifeBuoy /> },
 ];
 

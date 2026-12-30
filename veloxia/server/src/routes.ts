@@ -6,6 +6,7 @@ import { authRoutes } from "./modules/auth/routes";
 import { automationRoutes } from "./modules/automations/routes";
 import { crmRoutes } from "./modules/crm/routes";
 import { eventRoutes } from "./modules/events/routes";
+import { feedbackRoutes } from "./modules/feedback/routes";
 import { inboxRoutes } from "./modules/inbox/routes";
 import { billingRoutes } from "./modules/billing/routes";
 import { channelRoutes } from "./modules/channels/routes";
@@ -34,6 +35,7 @@ export async function apiRoutes(app: FastifyInstance) {
   await app.register(inboxRoutes);
   await app.register(analyticsRoutes);
   await app.register(notificationRoutes);
+  await app.register(feedbackRoutes);
   await app.register(settingsRoutes);
   await app.register(billingRoutes);
   await app.register(mediaRoutes);

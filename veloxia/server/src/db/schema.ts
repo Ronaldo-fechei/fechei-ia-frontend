@@ -777,6 +777,28 @@ export const notifications = pgTable(
   (t) => [index("notifications_workspace_idx").on(t.workspaceId, t.createdAt)],
 );
 
+/** Feedback enviado por usuários logados (sugestões, reclamações e ideias). */
+export type UserFeedbackType = "suggestion" | "complaint" | "improvement";
+
+export const userFeedback = pgTable(
+  "user_feedback",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    type: text("type").$type<UserFeedbackType>().notNull(),
+    title: text("title"),
+    message: text("message").notNull(),
+    status: text("status").$type<"new" | "read">().notNull().default("new"),
+    readAt: ts("read_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("user_feedback_created_idx").on(t.createdAt), index("user_feedback_workspace_idx").on(t.workspaceId, t.createdAt), index("user_feedback_status_idx").on(t.status, t.createdAt)],
+);
+
 export const analyticsDaily = pgTable(
   "analytics_daily",
   {

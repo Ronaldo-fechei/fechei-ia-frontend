@@ -33,6 +33,7 @@ const TemplatesPage = lazy(() => import("./pages/app/TemplatesPage"));
 const AnalyticsPage = lazy(() => import("./pages/app/AnalyticsPage"));
 const SettingsPage = lazy(() => import("./pages/app/SettingsPage"));
 const HelpPage = lazy(() => import("./pages/app/HelpPage"));
+const FeedbackPage = lazy(() => import("./pages/app/FeedbackPage"));
 const AdminPage = lazy(() => import("./pages/app/AdminPage"));
 
 function PageLoader() {
@@ -129,6 +130,7 @@ export const router = createBrowserRouter([
               { path: "modelos", element: <S><TemplatesPage /></S> },
               { path: "analytics", element: <S><AnalyticsPage /></S> },
               { path: "configuracoes", element: <S><SettingsPage /></S> },
+              { path: "feedback", element: <S><FeedbackPage /></S> },
               { path: "ajuda", element: <S><HelpPage /></S> },
               { path: "admin", element: <S><AdminPage /></S> },
             ],

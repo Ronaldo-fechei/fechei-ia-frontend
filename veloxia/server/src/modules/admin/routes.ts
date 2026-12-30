@@ -1,9 +1,9 @@
 /** Painel administrativo (apenas usuários com papel "admin"): erros, fila e webhooks. */
-import { desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { db } from "../../db/client";
-import { channelAccounts, jobs, plans, subscriptions, systemErrors, users, webhookEvents, workspaces } from "../../db/schema";
+import { channelAccounts, jobs, plans, subscriptions, systemErrors, userFeedback, users, webhookEvents, workspaces } from "../../db/schema";
 import { badRequest, notFound } from "../../lib/errors";
 import { parse, uuidParam } from "../../lib/validation";
 import { requireAdmin } from "../../plugins/auth";
@@ -22,6 +22,7 @@ export async function adminRoutes(app: FastifyInstance) {
       jobs: (await db.execute(sql`select status, count(*)::int as n from jobs group by status`)).rows,
       webhooks24h: (await db.execute(sql`select status, count(*)::int as n from webhook_events where received_at > now() - interval '24 hours' group by status`)).rows,
       errors24h: await count(sql`select count(*)::int as n from system_errors where created_at > now() - interval '24 hours'`),
+      feedbackNew: await count(sql`select count(*)::int as n from user_feedback where status = 'new'`),
     };
   });
 
@@ -109,6 +110,49 @@ export async function adminRoutes(app: FastifyInstance) {
         set: { planId: plan.id, status: input.status, provider: "manual", trialEndsAt: input.trialDays ? new Date(Date.now() + input.trialDays * 86400_000) : null, updatedAt: new Date() },
       });
     await audit({ workspaceId: id, userId: auth.user.id, action: "admin.plan_changed", metadata: { planId: plan.id, status: input.status } });
+    return { ok: true };
+  });
+
+  app.get("/admin/feedback", async (req) => {
+    requireAdmin(req);
+    const { status, type } = parse(
+      z.object({
+        status: z.enum(["new", "read"]).optional(),
+        type: z.enum(["suggestion", "complaint", "improvement"]).optional(),
+      }),
+      req.query,
+    );
+    const rows = await db
+      .select({
+        id: userFeedback.id,
+        type: userFeedback.type,
+        title: userFeedback.title,
+        message: userFeedback.message,
+        status: userFeedback.status,
+        readAt: userFeedback.readAt,
+        createdAt: userFeedback.createdAt,
+        userName: users.name,
+        userEmail: users.email,
+        workspaceName: workspaces.name,
+      })
+      .from(userFeedback)
+      .leftJoin(users, eq(users.id, userFeedback.userId))
+      .innerJoin(workspaces, eq(workspaces.id, userFeedback.workspaceId))
+      .where(and(status ? eq(userFeedback.status, status) : sql`true`, type ? eq(userFeedback.type, type) : sql`true`))
+      .orderBy(desc(userFeedback.createdAt))
+      .limit(200);
+    return { feedback: rows };
+  });
+
+  app.post("/admin/feedback/:id/read", async (req) => {
+    requireAdmin(req);
+    const { id } = parse(uuidParam, req.params);
+    const [row] = await db
+      .update(userFeedback)
+      .set({ status: "read", readAt: new Date(), updatedAt: new Date() })
+      .where(eq(userFeedback.id, id))
+      .returning({ id: userFeedback.id });
+    if (!row) throw notFound("Feedback não encontrado.");
     return { ok: true };
   });
 

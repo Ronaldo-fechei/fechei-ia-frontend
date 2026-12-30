@@ -9,10 +9,84 @@ import { useMe } from "../../hooks/useAuth";
 import { api, errorMessage } from "../../lib/api";
 import { formatDateTime, formatNumber, relativeTime } from "../../lib/format";
 
-type Tab = "erros" | "fila" | "webhooks" | "clientes" | "contas";
+type Tab = "feedback" | "erros" | "fila" | "webhooks" | "clientes" | "contas";
 
 function Json({ value }: { value: unknown }) {
   return <pre className="scrollbar-thin max-h-64 overflow-auto rounded-lg bg-ink-950 p-3 text-[11px] leading-relaxed text-zinc-200">{JSON.stringify(value, null, 2)}</pre>;
+}
+
+const FEEDBACK_LABELS: Record<string, string> = {
+  suggestion: "Sugestão",
+  complaint: "Reclamação",
+  improvement: "Ideia de melhoria",
+};
+
+function Feedback() {
+  const qc = useQueryClient();
+  const [status, setStatus] = useState("");
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["admin", "feedback", status],
+    queryFn: () =>
+      api.get<{
+        feedback: {
+          id: string;
+          type: string;
+          title: string | null;
+          message: string;
+          status: string;
+          createdAt: string;
+          userName: string | null;
+          userEmail: string | null;
+          workspaceName: string;
+        }[];
+      }>(`/admin/feedback${status ? `?status=${status}` : ""}`),
+  });
+  const markRead = async (id: string) => {
+    try {
+      await api.post(`/admin/feedback/${id}/read`);
+      toast.success("Feedback marcado como lido");
+      qc.invalidateQueries({ queryKey: ["admin", "feedback"] });
+      qc.invalidateQueries({ queryKey: ["admin", "overview"] });
+    } catch (err) {
+      toast.error(errorMessage(err));
+    }
+  };
+  return (
+    <div className="space-y-3">
+      <Select value={status} onChange={(e) => setStatus(e.target.value)} className="max-w-48" aria-label="Filtrar feedbacks por status">
+        <option value="">todos</option>
+        <option value="new">novos</option>
+        <option value="read">lidos</option>
+      </Select>
+      {isLoading ? (
+        <Skeleton className="h-64" />
+      ) : error ? (
+        <Callout tone="error">Não foi possível carregar os feedbacks: {errorMessage(error)}</Callout>
+      ) : !data?.feedback.length ? (
+        <EmptyState title="Nenhum feedback recebido" description="Quando um usuário enviar sugestão, reclamação ou ideia de melhoria, ela aparece aqui." />
+      ) : (
+        data.feedback.map((f) => (
+          <Card key={f.id} className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <Badge tone={f.type === "complaint" ? "red" : f.type === "improvement" ? "brand" : "green"}>{FEEDBACK_LABELS[f.type] ?? f.type}</Badge>
+              <Badge tone={f.status === "new" ? "yellow" : "gray"}>{f.status === "new" ? "Novo" : "Lido"}</Badge>
+              <span className="font-medium">{f.title || "Sem título"}</span>
+              <span className="text-xs text-zinc-400">{formatDateTime(f.createdAt)}</span>
+              {f.status === "new" && (
+                <Button size="xs" variant="secondary" onClick={() => markRead(f.id)} className="ml-auto">
+                  Marcar como lido
+                </Button>
+              )}
+            </div>
+            <p className="text-sm whitespace-pre-wrap text-zinc-700">{f.message}</p>
+            <p className="text-xs text-zinc-500">
+              {f.userName ?? "Usuário removido"}{f.userEmail ? ` · ${f.userEmail}` : ""} · Espaço: {f.workspaceName}
+            </p>
+          </Card>
+        ))
+      )}
+    </div>
+  );
 }
 
 function Errors() {
@@ -218,10 +292,10 @@ function Accounts() {
 
 export default function AdminPage() {
   const me = useMe();
-  const [tab, setTab] = useState<Tab>("erros");
+  const [tab, setTab] = useState<Tab>("feedback");
   const overview = useQuery({
     queryKey: ["admin", "overview"],
-    queryFn: () => api.get<{ users: number; workspaces: number; instagramAccounts: number; whatsappAccounts: number; errors24h: number; jobs: { status: string; n: number }[]; webhooks24h: { status: string; n: number }[] }>("/admin/overview"),
+    queryFn: () => api.get<{ users: number; workspaces: number; instagramAccounts: number; whatsappAccounts: number; errors24h: number; feedbackNew: number; jobs: { status: string; n: number }[]; webhooks24h: { status: string; n: number }[] }>("/admin/overview"),
     enabled: me.user.role === "admin",
   });
   if (me.user.role !== "admin") return <Navigate to="/app" replace />;
@@ -230,14 +304,14 @@ export default function AdminPage() {
   const failedWebhooks = o?.webhooks24h.find((w) => w.status === "failed")?.n ?? 0;
   return (
     <div className="space-y-6">
-      <PageHeader title="Administração" description="Detalhes técnicos: erros, fila de processamento, webhooks e clientes." />
+      <PageHeader title="Administração" description="Feedbacks dos usuários, erros, fila de processamento, webhooks e clientes." />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-6">
         <StatCard label="Usuários" value={formatNumber(o?.users)} loading={overview.isLoading} />
         <StatCard label="Espaços" value={formatNumber(o?.workspaces)} loading={overview.isLoading} />
         <StatCard label="Contas IG ativas" value={formatNumber(o?.instagramAccounts)} loading={overview.isLoading} />
         <StatCard label="Números WhatsApp" value={formatNumber(o?.whatsappAccounts)} loading={overview.isLoading} />
         <StatCard label="Erros (24h)" value={formatNumber(o?.errors24h)} loading={overview.isLoading} />
-        <StatCard label="Jobs mortos / webhooks falhos" value={`${formatNumber(dead)} / ${formatNumber(failedWebhooks)}`} loading={overview.isLoading} />
+        <StatCard label="Feedbacks novos" value={formatNumber(o?.feedbackNew)} loading={overview.isLoading} />
       </div>
       <Card>
         <CardTitle title="Detalhes" />
@@ -246,6 +320,7 @@ export default function AdminPage() {
           onChange={setTab}
           className="mb-4"
           items={[
+            { value: "feedback", label: "Feedback" },
             { value: "erros", label: "Erros" },
             { value: "fila", label: "Fila" },
             { value: "webhooks", label: "Webhooks" },
@@ -253,6 +328,7 @@ export default function AdminPage() {
             { value: "contas", label: "Contas IG" },
           ]}
         />
+        {tab === "feedback" && <Feedback />}
         {tab === "erros" && <Errors />}
         {tab === "fila" && <Jobs />}
         {tab === "webhooks" && <Webhooks />}
