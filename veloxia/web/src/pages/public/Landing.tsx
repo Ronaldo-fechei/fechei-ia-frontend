@@ -49,7 +49,7 @@ function Pricing({ loggedIn }: { loggedIn: boolean }) {
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <h2 className="text-center text-3xl font-semibold tracking-tight">Planos simples, em reais</h2>
         <p className="mx-auto mt-3 max-w-2xl text-center text-zinc-500">
-          Comece grátis. Pague pelo Mercado Pago com cartão, PIX ou boleto. As mensagens do WhatsApp são cobradas pela Meta, direto na sua conta.
+          Comece grátis no Instagram. Pague pelo Mercado Pago com cartão, PIX ou boleto. Pro e Business, com WhatsApp, estão em breve.
         </p>
         <div className="mt-8 flex justify-center">
           <CycleToggle value={cycle} onChange={setCycle} />
@@ -73,8 +73,7 @@ function Pricing({ loggedIn }: { loggedIn: boolean }) {
           />
         </div>
         <p className="mt-6 text-center text-xs text-zinc-500">
-          Contato ativo = pessoa que mandou mensagem para você no mês. Respostas do WhatsApp em até 24h após a mensagem do cliente não são cobradas pela
-          Meta; mensagens de modelo (marketing e utilidade) são cobradas pela Meta por mensagem.
+          Contato ativo = pessoa que mandou mensagem para você no mês. Nos planos Grátis e Starter, o canal incluído é o Instagram.
         </p>
       </div>
     </section>

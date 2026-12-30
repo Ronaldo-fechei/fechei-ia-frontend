@@ -22,8 +22,9 @@ export function CycleToggle({ value, onChange }: { value: BillingCycle; onChange
 const limitText = (v: number | null | undefined, unit: string) => (v === null || v === undefined ? `${unit} ilimitados` : `${formatNumber(v)} ${unit}`);
 
 function channelsText(p: PublicPlan): string {
+  if (p.limits.whatsapp_accounts === 0) return "Instagram";
   const types = p.limits.channel_types;
-  if (types === 1) return "Instagram ou WhatsApp";
+  if (types === 1) return "Instagram";
   const ig = p.limits.instagram_accounts;
   const wa = p.limits.whatsapp_accounts;
   const part = (n: number | null | undefined, one: string, many: string) => (n === null || n === undefined ? many : n === 1 ? one : `${n} ${many}`);

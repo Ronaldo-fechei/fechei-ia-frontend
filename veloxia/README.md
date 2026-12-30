@@ -241,8 +241,8 @@ Planos padrão (inseridos só se não existirem; ajustes feitos no banco são pr
 
 | Plano | Mensal | Anual | Canais | Contatos ativos/mês | Destaques |
 | --- | --- | --- | --- | --- | --- |
-| Gratuito | R$ 0 | — | 1 (Instagram **ou** WhatsApp) | 100 | 2 automações, fluxos de até 10 blocos |
-| Starter | R$ 39,90 | R$ 399 | 1 (Instagram **ou** WhatsApp) | 1.000 | Automações ilimitadas, construtor completo |
+| Gratuito | R$ 0 | — | Instagram | 50 | 2 automações, fluxos de até 10 blocos |
+| Starter | R$ 39,90 | R$ 399 | Instagram | 1.000 | Automações ilimitadas, construtor completo, sem IA |
 | Pro | R$ 79,90 (R$ 49,90 nos 3 primeiros meses) | R$ 799 | Instagram **e** WhatsApp | 2.000 | Mesma automação nos dois canais, Instagram → WhatsApp, sequências, IA (100/mês), analytics completo |
 | Business | R$ 149,90 | R$ 1.499 | Até 3 Instagram + 3 números de WhatsApp | 10.000 | Tudo do Pro, IA 500/mês |
 

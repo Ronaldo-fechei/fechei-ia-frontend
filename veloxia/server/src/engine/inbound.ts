@@ -410,7 +410,7 @@ async function skipReason(tx: Tx, input: CreateExecutionInput, automation: Autom
           type: "limit_reached",
           severity: "warning",
           title: "Limite de contatos ativos do mês atingido",
-          body: `${contactsLimit.message} Novos contatos não recebem respostas automáticas até o próximo mês ou até você mudar de plano.`,
+          body: `${contactsLimit.message} Novos contatos não recebem respostas automáticas até o próximo mês${contactsLimit.planId === "free" ? " ou até você migrar para o Starter" : " ou até você mudar de plano"}.`,
           linkUrl: "/app/configuracoes?aba=plano",
           dedupeKey: "limit:active_contacts",
           dedupeWindowMinutes: 24 * 60,

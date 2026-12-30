@@ -121,10 +121,9 @@ export async function getUsage(workspaceId: string, tx: DbOrTx = db): Promise<Re
 const LIMIT_MESSAGES: Record<PlanLimitKey, string> = {
   instagram_accounts: "Seu plano permite {limit} conta(s) do Instagram. Mude de plano para conectar mais.",
   whatsapp_accounts: "Seu plano permite {limit} número(s) do WhatsApp. Mude de plano para conectar mais.",
-  channel_types:
-    "Seu plano permite usar {limit} canal (Instagram ou WhatsApp). Para usar Instagram e WhatsApp juntos, mude para o plano Pro.",
+  channel_types: "Seu plano atual inclui Instagram. O WhatsApp está em breve nos planos Pro e Business.",
   active_automations: "Seu plano permite {limit} automações ativas. Pause outra automação ou mude de plano.",
-  active_contacts_per_month: "Seu plano permite {limit} contatos ativos por mês.",
+  active_contacts_per_month: "Você atingiu o limite de {limit} contatos ativos deste mês.",
   ai_generations_per_month: "Seu plano permite {limit} gerações com IA por mês.",
   flow_max_nodes: "Seu plano permite até {limit} blocos por fluxo. Mude de plano para fluxos maiores.",
 };
@@ -134,7 +133,12 @@ export async function checkLimit(workspaceId: string, key: PlanLimitKey, adding 
   const limit = plan.limits[key];
   if (limit === null || limit === undefined) return { ok: true as const, limit: null, used: 0 };
   const used = (await getUsage(workspaceId, tx))[key];
-  return { ok: used + adding <= limit, limit, used, message: LIMIT_MESSAGES[key].replace("{limit}", String(limit)) };
+  const base = LIMIT_MESSAGES[key].replace("{limit}", String(limit));
+  const message =
+    key === "active_contacts_per_month" && plan.id === "free"
+      ? `${base} Migre para o Starter para ter 1.000 contatos ativos por mês.`
+      : base;
+  return { ok: used + adding <= limit, limit, used, planId: plan.id, message };
 }
 
 export async function assertLimit(workspaceId: string, key: PlanLimitKey, adding = 1, tx: DbOrTx = db): Promise<void> {
@@ -153,7 +157,7 @@ export async function assertCanConnect(workspaceId: string, channel: Channel, tx
     if (limit !== null && limit !== undefined && used + 1 > limit) {
       const connected = (Object.keys(counts) as Channel[]).filter((c) => counts[c] > 0).map((c) => CHANNEL_INFO[c].label);
       throw limitReached(
-        `Seu plano permite usar ${limit} tipo de canal e você já usa ${connected.join(" e ")}. Para usar Instagram e WhatsApp juntos, mude para o plano Pro.`,
+        `Seu plano atual inclui Instagram e você já usa ${connected.join(" e ")}. O WhatsApp está em breve nos planos Pro e Business.`,
         { key: "channel_types", limit, used },
       );
     }

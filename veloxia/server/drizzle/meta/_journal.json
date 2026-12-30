@@ -15,6 +15,13 @@
       "when": 1798592878601,
       "tag": "0001_user_feedback",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798596500000,
+      "tag": "0002_free_starter_instagram_50",
+      "breakpoints": true
     }
   ]
 }

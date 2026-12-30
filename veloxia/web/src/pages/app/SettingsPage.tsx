@@ -482,6 +482,11 @@ function PlanTab() {
         </p>
       </Card>
 
+      {data.currentPlanId === "free" && current?.limits.active_contacts_per_month && (data.usage.active_contacts_per_month ?? 0) >= current.limits.active_contacts_per_month && (
+        <Callout tone="warning" title="Limite do plano Grátis atingido">
+          Você já usou {data.usage.active_contacts_per_month.toLocaleString("pt-BR")} de {current.limits.active_contacts_per_month.toLocaleString("pt-BR")} contatos ativos neste mês. Novos contatos não recebem respostas automáticas até o próximo mês. Migre para o Starter abaixo e tenha 1.000 contatos ativos por mês.
+        </Callout>
+      )}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h2 className="text-lg font-semibold">Planos</h2>
         <CycleToggle value={cycle} onChange={setCycle} />

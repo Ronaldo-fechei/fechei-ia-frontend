@@ -120,6 +120,7 @@ function PlanBox() {
   const me = useMe();
   const limit = me.plan.limits.active_contacts_per_month;
   const used = me.usage.active_contacts_per_month;
+  const freeLimitReached = me.plan.id === "free" && !!limit && used >= limit;
   return (
     <Link to="/app/configuracoes?aba=plano" className="mx-3 block rounded-xl bg-white/5 p-3 text-xs text-zinc-300 hover:bg-white/10">
       <div className="flex items-center justify-between">
@@ -134,6 +135,11 @@ function PlanBox() {
           <p className="mt-1.5">
             {used.toLocaleString("pt-BR")} de {limit.toLocaleString("pt-BR")} contatos ativos no mês
           </p>
+          {freeLimitReached && (
+            <p className="mt-2 rounded-lg bg-amber-400/15 px-2 py-1.5 font-medium text-amber-200">
+              Limite do plano Grátis atingido. Migre para o Starter e tenha 1.000 contatos/mês →
+            </p>
+          )}
         </>
       ) : (
         <p className="mt-1">Contatos ilimitados</p>
