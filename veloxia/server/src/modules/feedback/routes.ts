@@ -1,4 +1,10 @@
-/** Feedback de usuários logados: sugestões, reclamações e ideias de melhoria. */
+/**
+ * Feedback de usuários logados: sugestões, reclamações e ideias de melhoria.
+ *
+ * Privacidade: usuário comum só envia e lê os próprios envios. A listagem de
+ * todos os feedbacks fica exclusivamente em /admin/feedback (requireAdmin).
+ */
+import { and, desc, eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { db } from "../../db/client";
@@ -17,6 +23,25 @@ const feedbackInput = z.object({
 });
 
 export async function feedbackRoutes(app: FastifyInstance) {
+  /** Histórico do próprio usuário — nunca expõe feedback ou identidade de outra pessoa. */
+  app.get("/feedback/mine", async (req) => {
+    const auth = requireAuth(req);
+    const rows = await db
+      .select({
+        id: userFeedback.id,
+        type: userFeedback.type,
+        title: userFeedback.title,
+        message: userFeedback.message,
+        status: userFeedback.status,
+        createdAt: userFeedback.createdAt,
+      })
+      .from(userFeedback)
+      .where(and(eq(userFeedback.userId, auth.user.id), eq(userFeedback.workspaceId, auth.workspace.id)))
+      .orderBy(desc(userFeedback.createdAt))
+      .limit(50);
+    return { feedback: rows };
+  });
+
   app.post("/feedback", { config: { rateLimit: { max: 10, timeWindow: "1 hour" } } }, async (req, reply) => {
     const auth = requireAuth(req);
     const input = parse(feedbackInput, req.body);

@@ -33,8 +33,19 @@ describe("feedback de usuários", () => {
       status: "new",
     });
 
-    // Usuário comum não lê feedbacks de ninguém.
+    // Histórico do usuário: só os próprios envios, sem identidade de terceiros.
+    const mine = await api(s, "GET", "/api/feedback/mine");
+    expect(mine.statusCode, mine.body).toBe(200);
+    expect(mine.json().feedback).toHaveLength(1);
+    expect(mine.json().feedback[0]).not.toHaveProperty("userEmail");
+    const other = await signup("outra-pessoa@exemplo.com");
+    const otherMine = await api(other, "GET", "/api/feedback/mine");
+    expect(otherMine.statusCode, otherMine.body).toBe(200);
+    expect(otherMine.json().feedback).toHaveLength(0);
+
+    // Usuário comum não lê a listagem geral nem feedbacks de ninguém.
     expect((await api(s, "GET", "/api/admin/feedback")).statusCode).toBe(403);
+    expect((await api(other, "GET", "/api/admin/feedback")).statusCode).toBe(403);
     expect((await api(null, "POST", "/api/feedback", { type: "suggestion", message: "Mensagem válida de teste" })).statusCode).toBe(401);
 
     await db.update(users).set({ role: "admin" }).where(eq(users.id, s.userId));
