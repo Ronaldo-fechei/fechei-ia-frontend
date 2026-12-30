@@ -23,6 +23,15 @@ import { publishEvent } from "../../services/events";
 import { notify } from "../../services/notifications";
 
 const PROVIDER = "mercadopago";
+
+/**
+ * Planos com WhatsApp pausados para novas assinaturas/upgrades enquanto a Meta
+ * não libera a integração de clientes. Assinaturas existentes não são tocadas.
+ */
+export const PLANS_UNAVAILABLE_FOR_NEW_SUBSCRIPTIONS = new Set(["pro", "business"]);
+export const planAvailableForNewSubscriptions = (planId: string) => !PLANS_UNAVAILABLE_FOR_NEW_SUBSCRIPTIONS.has(planId);
+export const planUnavailableMessage = (planName: string) =>
+  `O plano ${planName} está em breve e temporariamente indisponível para novas assinaturas enquanto o WhatsApp é liberado.`;
 type Plan = typeof plans.$inferSelect;
 type Subscription = typeof subscriptions.$inferSelect;
 
@@ -59,6 +68,7 @@ export async function startCheckout(input: { workspaceId: string; userId: string
   if (!paymentsConfigured()) throw unavailable("O pagamento online ainda não foi configurado neste servidor (MP_ACCESS_TOKEN).");
   const [plan] = await db.select().from(plans).where(eq(plans.id, input.planId)).limit(1);
   if (!plan || !plan.isPublic) throw notFound("Plano não encontrado.");
+  if (!planAvailableForNewSubscriptions(plan.id)) throw unavailable(planUnavailableMessage(plan.name));
   if (plan.priceCents <= 0) throw badRequest("Este plano é gratuito: não há o que pagar.");
   const { amountCents } = priceFor(plan, input.cycle, input.cycle === "monthly" && (await promoEligible(input.workspaceId)));
   const reference = `vx_${randomUUID()}`;

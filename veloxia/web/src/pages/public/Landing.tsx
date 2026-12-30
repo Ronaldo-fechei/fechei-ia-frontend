@@ -19,7 +19,7 @@ import { APP_NAME, APP_SLOGAN, APP_TAGLINE, COMPANY_CNPJ, COMPANY_LEGAL_NAME, ty
 import { CycleToggle, PlanCards } from "../../components/billing/PlanCards";
 import { InstagramGlyph, Logo, WhatsAppGlyph } from "../../components/brand/Logo";
 import { PhoneMockup } from "../../components/marketing/PhoneMockup";
-import { ButtonLink } from "../../components/ui";
+import { Button, ButtonLink } from "../../components/ui";
 import { useAuth } from "../../hooks/useAuth";
 import { api } from "../../lib/api";
 import type { PublicPlan } from "../../lib/types";
@@ -59,11 +59,17 @@ function Pricing({ loggedIn }: { loggedIn: boolean }) {
             plans={data.plans}
             cycle={cycle}
             promoEligible
-            action={(p) => (
-              <ButtonLink to={loggedIn ? "/app/configuracoes?aba=plano" : "/cadastro"} variant={p.highlighted ? "primary" : "secondary"} className="w-full">
-                {p.priceCents > 0 ? `Escolher ${p.name}` : "Começar grátis"}
-              </ButtonLink>
-            )}
+            action={(p) =>
+              p.availableForNewSubscriptions === false ? (
+                <Button variant="secondary" className="w-full" disabled aria-disabled="true" title={p.unavailableReason ?? "Em breve"}>
+                  {p.name} em breve
+                </Button>
+              ) : (
+                <ButtonLink to={loggedIn ? "/app/configuracoes?aba=plano" : "/cadastro"} variant={p.highlighted ? "primary" : "secondary"} className="w-full">
+                  {p.priceCents > 0 ? `Escolher ${p.name}` : "Começar grátis"}
+                </ButtonLink>
+              )
+            }
           />
         </div>
         <p className="mt-6 text-center text-xs text-zinc-500">

@@ -4,10 +4,11 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { db } from "../../db/client";
 import { channelAccounts, jobs, plans, subscriptions, systemErrors, userFeedback, users, webhookEvents, workspaces } from "../../db/schema";
-import { badRequest, notFound } from "../../lib/errors";
+import { badRequest, notFound, unavailable } from "../../lib/errors";
 import { parse, uuidParam } from "../../lib/validation";
 import { requireAdmin } from "../../plugins/auth";
 import { audit } from "../../services/audit";
+import { planAvailableForNewSubscriptions, planUnavailableMessage } from "../billing/service";
 import { enqueue } from "../../queue/queue";
 
 export async function adminRoutes(app: FastifyInstance) {
@@ -102,6 +103,10 @@ export async function adminRoutes(app: FastifyInstance) {
     const input = parse(z.object({ planId: z.string().max(40), status: z.enum(["active", "trialing", "canceled"]).default("active"), trialDays: z.number().int().min(1).max(90).optional() }), req.body);
     const [plan] = await db.select().from(plans).where(eq(plans.id, input.planId)).limit(1);
     if (!plan) throw badRequest("Plano inexistente.");
+    if (!planAvailableForNewSubscriptions(plan.id)) {
+      const [current] = await db.select({ planId: subscriptions.planId }).from(subscriptions).where(eq(subscriptions.workspaceId, id)).limit(1);
+      if (current?.planId !== plan.id) throw unavailable(planUnavailableMessage(plan.name));
+    }
     await db
       .insert(subscriptions)
       .values({ workspaceId: id, planId: plan.id, status: input.status, provider: "manual", trialEndsAt: input.trialDays ? new Date(Date.now() + input.trialDays * 86400_000) : null, currentPeriodStart: new Date() })

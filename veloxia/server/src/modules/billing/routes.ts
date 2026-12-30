@@ -10,7 +10,7 @@ import { forbidden } from "../../lib/errors";
 import { emailSchema, parse } from "../../lib/validation";
 import { requireAuth } from "../../plugins/auth";
 import { getUsage, getWorkspacePlan } from "./limits";
-import { billingHistory, cancelSubscription, promoEligible, startCheckout } from "./service";
+import { billingHistory, cancelSubscription, planAvailableForNewSubscriptions, planUnavailableMessage, promoEligible, startCheckout } from "./service";
 
 /** Dados do plano para a tabela de preços (sem campos internos). */
 export function publicPlan(p: typeof plans.$inferSelect) {
@@ -28,6 +28,8 @@ export function publicPlan(p: typeof plans.$inferSelect) {
     perks: p.perks,
     highlighted: p.highlighted,
     isDefault: p.isDefault,
+    availableForNewSubscriptions: planAvailableForNewSubscriptions(p.id),
+    unavailableReason: planAvailableForNewSubscriptions(p.id) ? null : planUnavailableMessage(p.name),
   };
 }
 

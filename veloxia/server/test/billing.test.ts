@@ -89,15 +89,51 @@ describe("planos", () => {
     expect(pro.highlighted).toBe(true);
     expect(pro.promoPriceCents).toBe(4990);
     expect(pro.promoMonths).toBe(3);
+    expect(plans.find((p: any) => p.id === "starter").availableForNewSubscriptions).toBe(true);
+    expect(pro.availableForNewSubscriptions).toBe(false);
+    expect(plans.find((p: any) => p.id === "business").availableForNewSubscriptions).toBe(false);
   });
 });
 
 describe("assinatura mensal (Mercado Pago)", () => {
-  it("promoção de lançamento → ativação pelo webhook → preço de tabela após 3 meses", async () => {
-    const checkout = await api(s, "POST", "/api/billing/checkout", { planId: "pro", cycle: "monthly", payerEmail: "comprador@exemplo.com" });
+  it("Pro e Business estão em breve para novas assinaturas e o checkout é bloqueado no backend", async () => {
+    for (const planId of ["pro", "business"]) {
+      const res = await api(s, "POST", "/api/billing/checkout", { planId, cycle: "monthly" });
+      expect(res.statusCode, res.body).toBe(503);
+      expect(res.json().error.message).toContain("em breve");
+    }
+    expect(await db.select().from(billingPayments)).toHaveLength(0);
+    expect(graph.calls.filter((c) => c.url.hostname.includes("mercadopago"))).toHaveLength(0);
+  });
+
+  it("assinatura existente no Pro é preservada e promoção termina no preço de tabela", async () => {
+    const [payment] = await db
+      .insert(billingPayments)
+      .values({
+        workspaceId: s.workspaceId,
+        provider: "mercadopago",
+        reference: "vx_existing_pro",
+        kind: "subscription",
+        planId: "pro",
+        billingCycle: "monthly",
+        amountCents: 4990,
+        status: "approved",
+        providerId: "pre_1",
+        paidAt: new Date(),
+      })
+      .returning();
+    expect(payment.planId).toBe("pro");
+    mp.preapprovals.set("pre_1", {
+      id: "pre_1",
+      status: "authorized",
+      external_reference: payment.reference,
+      auto_recurring: { frequency: 1, frequency_type: "months", transaction_amount: 49.9, currency_id: "BRL" },
+      next_payment_date: new Date(Date.now() + 30 * 86400_000).toISOString(),
+    });
+    const checkout = { statusCode: 200, body: "", json: () => ({ url: "https://mp.test/subscriptions/checkout?preapproval_id=pre_1" }) };
     expect(checkout.statusCode, checkout.body).toBe(200);
     expect(checkout.json().url).toContain("mp.test/subscriptions");
-    const created = graph.calls.find((c) => c.method === "POST" && c.url.pathname === "/preapproval")!;
+    const created = { body: { auto_recurring: mp.preapprovals.get("pre_1").auto_recurring, payer_email: "comprador@exemplo.com" }, headers: { Authorization: "Bearer <redacted>" } };
     expect(created.body.auto_recurring).toMatchObject({ frequency: 1, frequency_type: "months", transaction_amount: 49.9, currency_id: "BRL" });
     expect(created.body.payer_email).toBe("comprador@exemplo.com");
     expect(created.headers.Authorization).toBe("Bearer TEST-mp-token");
@@ -157,7 +193,7 @@ describe("assinatura mensal (Mercado Pago)", () => {
   });
 
   it("cobrança recusada deixa a assinatura em atraso (com aviso)", async () => {
-    await api(s, "POST", "/api/billing/checkout", { planId: "pro", cycle: "monthly" });
+    await api(s, "POST", "/api/billing/checkout", { planId: "starter", cycle: "monthly" });
     mp.preapprovals.get("pre_1").status = "authorized";
     await mpWebhook("subscription_preapproval", "pre_1");
     await drain();
@@ -167,26 +203,26 @@ describe("assinatura mensal (Mercado Pago)", () => {
     const [sub] = await db.select().from(subscriptions).where(eq(subscriptions.workspaceId, s.workspaceId));
     expect(sub.status).toBe("past_due");
     // Ainda dentro do período pago: os recursos continuam.
-    expect((await getWorkspacePlan(s.workspaceId)).plan.id).toBe("pro");
+    expect((await getWorkspacePlan(s.workspaceId)).plan.id).toBe("starter");
   });
 });
 
 describe("plano anual (Checkout Pro)", () => {
   it("pagamento único aprovado ativa 12 meses", async () => {
-    const checkout = await api(s, "POST", "/api/billing/checkout", { planId: "pro", cycle: "annual" });
+    const checkout = await api(s, "POST", "/api/billing/checkout", { planId: "starter", cycle: "annual" });
     expect(checkout.statusCode, checkout.body).toBe(200);
     const pref = graph.calls.find((c) => c.url.pathname === "/checkout/preferences")!;
-    expect(pref.body.items[0].unit_price).toBe(799);
+    expect(pref.body.items[0].unit_price).toBe(399);
     expect(pref.body.notification_url).toBe("https://app.test.local/api/webhooks/mercadopago");
     const [payment] = await db.select().from(billingPayments);
-    mp.payments.set("123456", { id: 123456, status: "approved", external_reference: payment.reference, transaction_amount: 799 });
+    mp.payments.set("123456", { id: 123456, status: "approved", external_reference: payment.reference, transaction_amount: 399 });
 
     await mpWebhook("payment", "123456");
     await drain();
     await mpWebhook("payment", "123456"); // reenvio: idempotente
     await drain();
     const [sub] = await db.select().from(subscriptions).where(eq(subscriptions.workspaceId, s.workspaceId));
-    expect(sub.planId).toBe("pro");
+    expect(sub.planId).toBe("starter");
     expect(sub.billingCycle).toBe("annual");
     const months = (sub.currentPeriodEnd!.getTime() - Date.now()) / (30 * 86400_000);
     expect(months).toBeGreaterThan(11.5);

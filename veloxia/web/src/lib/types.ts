@@ -123,6 +123,8 @@ export interface PublicPlan {
   perks: string[];
   highlighted: boolean;
   isDefault: boolean;
+  availableForNewSubscriptions?: boolean;
+  unavailableReason?: string | null;
 }
 
 export interface BillingInfo {

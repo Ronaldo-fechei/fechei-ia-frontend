@@ -78,7 +78,8 @@ export function PlanCards({
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {plans.map((p) => {
         const current = p.id === currentPlanId;
-        const promo = cycle === "monthly" && promoEligible && p.promoPriceCents && p.promoMonths > 0;
+        const unavailable = p.availableForNewSubscriptions === false;
+        const promo = !unavailable && cycle === "monthly" && promoEligible && p.promoPriceCents && p.promoMonths > 0;
         return (
           <div
             key={p.id}
@@ -92,12 +93,18 @@ export function PlanCards({
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-lg font-semibold">{p.name}</h3>
                 {current && <Badge tone="brand">Atual</Badge>}
-                {!current && p.highlighted && <Badge tone="violet">Mais escolhido</Badge>}
+                {unavailable && !current && <Badge tone="yellow">Em breve</Badge>}
+                {!current && !unavailable && p.highlighted && <Badge tone="violet">Mais escolhido</Badge>}
                 {promo && <Badge tone="green">Lançamento</Badge>}
               </div>
               <p className="mt-1 min-h-10 text-sm text-zinc-500">{p.description}</p>
             </div>
             <PlanPrice plan={p} cycle={cycle} promoEligible={promoEligible} />
+            {unavailable && (
+              <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">
+                {current ? "Sua assinatura atual está preservada. Novas assinaturas deste plano estão em breve." : "Em breve: novas assinaturas pausadas enquanto o WhatsApp é liberado."}
+              </p>
+            )}
             <ul className="space-y-1.5 text-sm text-zinc-700">
               {(p.perks.length ? p.perks : [channelsText(p), limitText(p.limits.active_contacts_per_month, "contatos ativos/mês")]).map((perk) => (
                 <li key={perk} className="flex gap-1.5">

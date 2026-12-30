@@ -502,7 +502,11 @@ function PlanTab() {
         promoEligible={data.promoEligible}
         currentPlanId={data.currentPlanId}
         action={(p) =>
-          p.id === data.currentPlanId || p.priceCents <= 0 || !data.payments.enabled || !isOwner ? null : (
+          p.id === data.currentPlanId || p.priceCents <= 0 || !isOwner ? null : p.availableForNewSubscriptions === false ? (
+            <Button className="w-full" variant="secondary" disabled aria-disabled="true" title={p.unavailableReason ?? "Em breve"}>
+              {p.name} em breve
+            </Button>
+          ) : !data.payments.enabled ? null : (
             <Button className="w-full" variant={p.highlighted ? "primary" : "secondary"} onClick={() => setChoosing(p)} disabled={cycle === "annual" && !p.annualPriceCents}>
               {current && current.priceCents > 0 ? `Mudar para ${p.name}` : `Assinar ${p.name}`}
             </Button>
